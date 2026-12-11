@@ -117,7 +117,9 @@ jobs:
       - name: Build the APKs
         run: |
           variant=Nightly; dir=nightly
-          gradle --no-daemon -PappVersionName="$VERSION" -PappVersionCode="$VERSION_CODE" -PappNodeVersion="$NODE_VERSION" \
+          # A Maven Central rate limit (HTTP 429) would otherwise fail the release
+          # at dependency resolution; the retry keeps a 429 from costing a version.
+          bash tools/gradle-ci.sh -PappVersionName="$VERSION" -PappVersionCode="$VERSION_CODE" -PappNodeVersion="$NODE_VERSION" \
             ":app:assembleMainnet$variant" ":app:assembleTnet$variant"
           mkdir -p dist
           cp "app/build/outputs/apk/mainnet/$dir/app-mainnet-$dir.apk" "dist/Elektron-Mobile-$VERSION.apk"

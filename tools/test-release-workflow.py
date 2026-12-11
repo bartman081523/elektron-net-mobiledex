@@ -88,6 +88,13 @@ def main():
     check("publishes with gh release", "gh release" in publish)
     check("uploads checksums", "SHA256SUMS" in publish)
 
+    # A Maven Central rate limit (HTTP 429) is not a broken dependency and must
+    # not cost a version, so the gradle calls go through the retry wrapper.
+    check("build retries a rate limit", "tools/gradle-ci.sh" in apk,
+          "a 429 from Maven Central would otherwise fail the release")
+    check("the retry wrapper exists",
+          (WORKFLOW.parent.parent.parent / "tools" / "gradle-ci.sh").exists())
+
     # A second workflow that dispatched this one was removed; keep it gone.
     stale = WORKFLOW.parent / "auto-release.yml"
     check("no leftover auto-release.yml", not stale.exists(),

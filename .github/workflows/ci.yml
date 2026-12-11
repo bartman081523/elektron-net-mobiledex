@@ -41,7 +41,11 @@ jobs:
       - name: Peer country database
         run: bash tools/fetch-geoip.sh
       - name: Build both flavors
-        run: gradle --no-daemon :app:assembleMainnetDebug :app:assembleTnetDebug
+        # A Maven Central rate limit (HTTP 429) fails a shared CI runner's
+        # dependency resolution; tools/gradle-ci.sh retries instead of giving up
+        # on the first 429. See the header of that script for why a repository
+        # mirror is not the fix here.
+        run: bash tools/gradle-ci.sh :app:assembleMainnetDebug :app:assembleTnetDebug
       - name: Node binaries for the integration tests
         continue-on-error: true
         run: |
@@ -79,7 +83,7 @@ jobs:
       - name: Unit tests and lint for both flavors
         # --rerun-tasks: the build cache would otherwise replay test results that
         # were recorded without ELEKTROND_BIN, i.e. with the integration tests skipped
-        run: gradle --no-daemon --rerun-tasks :app:testMainnetDebugUnitTest :app:testTnetDebugUnitTest :app:lintMainnetDebug :app:lintTnetDebug
+        run: bash tools/gradle-ci.sh --rerun-tasks :app:testMainnetDebugUnitTest :app:testTnetDebugUnitTest :app:lintMainnetDebug :app:lintTnetDebug
       - name: Lint details
         if: failure()
         run: grep -h -A3 "Error:" app/build/reports/lint-results-*.txt app/build/intermediates/lint_intermediate_text_report/*/*/lint-results-*.txt 2>/dev/null | head -150 || true
