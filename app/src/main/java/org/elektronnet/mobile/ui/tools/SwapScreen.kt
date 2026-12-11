@@ -124,12 +124,8 @@ fun SwapScreen(
 
     var missingWalletCoin by remember { mutableStateOf<String?>(null) }
     var missingWalletCandidates by remember { mutableStateOf(emptyList<String>()) }
+    var missingWalletAmount by remember { mutableStateOf(java.math.BigDecimal.ZERO) }
     var claimNote by remember { mutableStateOf<String?>(null) }
-
-    // the amount a finished swap brought in for this coin, so the picker can move exactly that
-    fun swapAmountFor(coin: String): java.math.BigDecimal =
-        recentSwaps.firstOrNull { it.state == "Finished" && it.myCoin.equals(coin, ignoreCase = true) }
-            ?.myAmount ?: java.math.BigDecimal.ZERO
 
     fun refreshData() {
         val client = kdf?.client ?: return
@@ -173,6 +169,7 @@ fun SwapScreen(
     LaunchedEffect(NodeHost.missingWalletCoin) {
         NodeHost.missingWalletCoin?.let { coin ->
             missingWalletCandidates = NodeHost.missingWalletCandidates
+            missingWalletAmount = NodeHost.missingWalletAmount ?: java.math.BigDecimal.ZERO
             missingWalletCoin = coin
             NodeHost.missingWalletCoin = null
         }
@@ -885,11 +882,13 @@ fun SwapScreen(
                 onDismiss = {
                     missingWalletCoin = null
                     missingWalletCandidates = emptyList()
+                    missingWalletAmount = java.math.BigDecimal.ZERO
                 },
                 onCreateWallet = {
                     NodeHost.pendingCoinWallet = coin
                     missingWalletCoin = null
                     missingWalletCandidates = emptyList()
+                    missingWalletAmount = java.math.BigDecimal.ZERO
                     onAddWallet()
                 },
                 onPickWallet = { wallet, amount ->
@@ -902,11 +901,12 @@ fun SwapScreen(
                             )
                             missingWalletCoin = null
                             missingWalletCandidates = emptyList()
+                            missingWalletAmount = java.math.BigDecimal.ZERO
                             refreshData()
                         }
                     }
                 },
-                amountFor = { swapAmountFor(coin) },
+                amountFor = { missingWalletAmount },
             )
         }
     }

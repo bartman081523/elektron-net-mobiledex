@@ -143,6 +143,9 @@ object NodeHost {
     /** Wallets of [missingWalletCoin]; empty when the coin has no wallet at all. */
     var missingWalletCandidates: List<String> by mutableStateOf(emptyList())
 
+    /** Amount the unanswered swap brought in, so the picker moves exactly that. */
+    var missingWalletAmount: java.math.BigDecimal? by mutableStateOf(null)
+
     /** Coins the picker was already shown for, so an unanswered swap does not reopen it every tick. */
     private val askedForWallet = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
@@ -182,6 +185,7 @@ object NodeHost {
                         org.elektronnet.mobile.kdf.ClaimAction.AskForWallet -> {
                             if (askedForWallet.add(decision.coin.uppercase())) {
                                 missingWalletCandidates = decision.candidates
+                                missingWalletAmount = decision.amount
                                 missingWalletCoin = decision.coin
                             }
                         }
@@ -245,6 +249,7 @@ object NodeHost {
             mapCoinWallet(coin, wallet)
             missingWalletCoin = null
             missingWalletCandidates = emptyList()
+            missingWalletAmount = null
             lastClaim = coin to wallet
             lastClaimError = null
         }.onFailure { error ->
