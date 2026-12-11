@@ -78,11 +78,15 @@ android {
             resValue("string", "app_name", "Elektron DEX (T)")
             manifestPlaceholders["uriScheme"] = "elektest"
             buildConfigField("String", "CHAIN", "\"testnet\"")
-            buildConfigField("String", "NODE_CHAIN_ARG", "\"-testnet\"")
-            buildConfigField("String", "DATADIR_NAME", "\"node-testnet\"")
+            // Testnet3 stopped producing blocks in November 2026; Testnet4 is the live one
+            buildConfigField("String", "NODE_CHAIN_ARG", "\"-testnet4\"")
+            // a fresh data directory: the old testnet3 chain, its headers and its wallet stay untouched in files/node-testnet
+            buildConfigField("String", "DATADIR_NAME", "\"node-testnet4\"")
+            // HRP matches the bundled node v4.0.6: it still derives tb1... on Testnet4,
+            // tbe1... needs a node built from main (see doc-elektron/guideline-distribution-and-signing.md)
             buildConfigField("String", "BECH32_HRP", "\"tb\"")
-            buildConfigField("int", "P2P_PORT", "28333")
-            buildConfigField("int", "RPC_PORT", "28332")
+            buildConfigField("int", "P2P_PORT", "48333")
+            buildConfigField("int", "RPC_PORT", "48332")
             buildConfigField("String", "DEFAULT_THEME", "\"red\"")
             buildConfigField("boolean", "IS_TESTNET", "true")
             // the same default wallet name as the mainnet flavor and the wallet line:

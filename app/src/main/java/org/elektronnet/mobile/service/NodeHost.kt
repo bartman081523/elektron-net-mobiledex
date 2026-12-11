@@ -412,7 +412,13 @@ object NodeHost {
         // On the isolated testnet the phone is its own peer source: the wallet
         // line binds this port first and this node finds it here. If this app
         // owns the port itself, the connection attempt is a no-op.
-        val extraArgs = if (ChainConfig.isTestnet) listOf("-addnode=127.0.0.1:${ChainConfig.p2pPort}") else emptyList()
+        // Testnet4 has a public reachable peer, so a fresh install syncs even
+        // when nothing else runs on the phone (testnet-p2p-report.md).
+        val extraArgs = if (ChainConfig.isTestnet) {
+            listOf("-addnode=127.0.0.1:${ChainConfig.p2pPort}") + ChainConfig.testnet4Peers.map { "-addnode=$it:${ChainConfig.p2pPort}" }
+        } else {
+            emptyList()
+        }
         val config = NodeConfig(
             binary = File(app.applicationInfo.nativeLibraryDir, "libelektrond.so"),
             datadir = datadir,

@@ -13,7 +13,7 @@ class NodeConfigTest {
     @Test
     fun mainnetHasNoChainArgument() {
         val args = config(Chain.Main).arguments()
-        assertFalse(args.any { it == "-testnet" || it == "-regtest" })
+        assertFalse(args.any { it == "-testnet" || it == "-testnet4" || it == "-regtest" })
         assertTrue(args.contains("-datadir=/data/node"))
         assertTrue(args.contains("-rpcbind=127.0.0.1"))
         assertTrue(args.contains("-rpcallowip=127.0.0.1"))
@@ -23,8 +23,12 @@ class NodeConfigTest {
     }
 
     @Test
-    fun testnetUsesTestnetArgument() {
-        assertTrue(config(Chain.Testnet).arguments().contains("-testnet"))
+    fun testnetUsesTestnet4Argument() {
+        // Testnet3 is deprecated in the bundled node and stopped producing blocks;
+        // the testnet flavor runs on Testnet4
+        val args = config(Chain.Testnet).arguments()
+        assertTrue(args.contains("-testnet4"))
+        assertFalse(args.contains("-testnet"))
     }
 
     @Test

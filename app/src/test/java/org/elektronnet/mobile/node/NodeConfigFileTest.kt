@@ -31,7 +31,9 @@ class NodeConfigFileTest {
     @Test
     fun keepsFileWithOwnSectionOnly() {
         val dir = tempDir()
-        val text = "# note\n[test]\nmaxconnections=8\n"
+        // the section name follows the chain: testnet3 used [test], Testnet4 uses [testnet4]
+        val section = Chain.Testnet.section!!
+        val text = "# note\n[$section]\nmaxconnections=8\n"
         File(dir, "bitcoin.conf").writeText(text)
         NodeConfigFile.ensure(config(Chain.Testnet, dir))
         assertEquals(text, File(dir, "bitcoin.conf").readText())

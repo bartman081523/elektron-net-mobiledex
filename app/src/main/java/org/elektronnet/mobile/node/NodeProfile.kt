@@ -8,7 +8,7 @@ enum class NodeProfile(val args: List<String>) {
 
 enum class Chain(val buildName: String, val arg: String?, val section: String?, val subdir: String) {
     Main("main", null, null, ""),
-    Testnet("testnet", "-testnet", "test", "testnet3"),
+    Testnet("testnet", "-testnet4", "testnet4", "testnet4"),
     Regtest("regtest", "-regtest", "regtest", "regtest"),
     ;
 

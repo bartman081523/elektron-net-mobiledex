@@ -7,7 +7,7 @@ sealed interface AddressKind {
     data object Invalid : AddressKind
 }
 
-class AddressCheck(private val testnet: Boolean, private val hrp: String = if (testnet) "tb" else "be") {
+class AddressCheck(private val testnet: Boolean, private val hrp: String = if (testnet) TESTNET_HRP else "be") {
     private val legacyVersions = if (testnet) setOf(0x6f, 0xc4) else setOf(0x00, 0x05)
     val pubKeyHashVersion: Int = if (testnet) 0x6f else 0x00
 
@@ -25,6 +25,12 @@ class AddressCheck(private val testnet: Boolean, private val hrp: String = if (t
     fun normalized(raw: String): String {
         val address = raw.trim()
         return if (Bech32.decode(address) != null) address.lowercase() else address
+    }
+
+    companion object {
+        // The bundled node v4.0.6 derives tb1... on Testnet4; tbe1... needs a node built from main.
+        // Measured on 2026-12-11 (elektrond v4.0.6 -testnet4 getnewaddress -> tb1q35jatq9...).
+        const val TESTNET_HRP = "tb"
     }
 }
 
