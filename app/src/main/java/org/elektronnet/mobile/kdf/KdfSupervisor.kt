@@ -212,6 +212,7 @@ class KdfSupervisor(
                 extraSeednodes = extraPeers,
                 electrumServers = net.electrum.ifEmpty { KdfConfig.TELEK_ELECTRUM_SERVERS },
                 relayIp = net.relayIp,
+                lanAddress = LanAddress.current(context),
             )
             confFile.writeText(Json.stringify(conf))
 

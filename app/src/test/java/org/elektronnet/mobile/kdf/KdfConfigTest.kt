@@ -90,7 +90,9 @@ class KdfConfigTest {
             val electrum = coin["electrum"] as List<*>
             assertEquals(listOf("192.168.178.21:50002"), electrum.map { (it as Map<*, *>)["url"] })
         }
-        assert(conf["i_am_seed"] == null)
+        // the engine always listens now, otherwise no other phone can find it (KdfP2PConfigTest)
+        assertEquals(true, conf["i_am_seed"])
+        assertEquals(false, conf["is_bootstrap_node"])
     }
 
     @Test
