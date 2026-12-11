@@ -127,6 +127,8 @@ object NodeHost {
     fun mapCoinWallet(coin: String, wallet: String) {
         val store = settings ?: return
         store.coinWallets = store.coinWallets + (coin.uppercase() to wallet)
+        // the coin is answered now, a later swap of it lands without a question
+        askedForWallet.remove(coin.uppercase())
     }
 
     /** Last automatic move of a swap result, for the swap screen to report. */
@@ -140,6 +142,9 @@ object NodeHost {
 
     /** Wallets of [missingWalletCoin]; empty when the coin has no wallet at all. */
     var missingWalletCandidates: List<String> by mutableStateOf(emptyList())
+
+    /** Coins the picker was already shown for, so an unanswered swap does not reopen it every tick. */
+    private val askedForWallet = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     @Volatile
     private var claimRunning = false
@@ -175,8 +180,10 @@ object NodeHost {
                     when (decision.action) {
                         // the user picks; only the answered swap is marked, in claimInto()
                         org.elektronnet.mobile.kdf.ClaimAction.AskForWallet -> {
-                            missingWalletCandidates = decision.candidates
-                            missingWalletCoin = decision.coin
+                            if (askedForWallet.add(decision.coin.uppercase())) {
+                                missingWalletCandidates = decision.candidates
+                                missingWalletCoin = decision.coin
+                            }
                         }
                         org.elektronnet.mobile.kdf.ClaimAction.KeepInMesh -> {
                             // nothing will ever move this one, so do not look at it again
