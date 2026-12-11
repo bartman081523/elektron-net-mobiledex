@@ -1016,6 +1016,10 @@
     <string name="settings_net_electrum">Electrum-Indexer (Host:Port)</string>
     <string name="settings_net_relay">Relay-Adresse (leer: kein Relay)</string>
     <string name="settings_net_invalid">%1$s ist kein Host:Port</string>
+    <string name="settings_net_seed_invalid">%1$s ist kein Hostname und keine IP. Die Engine nimmt eine reine IP oder einen Hostnamen, den Port leitet sie aus der Netid ab.</string>
+    <string name="settings_net_seed_port">%1$s enthält einen Port. Die Engine nimmt eine reine IP oder einen Hostnamen, den Port leitet sie aus der Netid ab.</string>
     <string name="settings_net_save">Netzwerkprofil speichern</string>
     <string name="settings_net_saved">Gespeichert. Die Engine startet mit dem neuen Profil neu.</string>
+    <string name="net_clearnet_title">Clearnet / LAN</string>
+    <string name="net_clearnet_hint">Ein Full Node in diesem Netz: seine IP oder sein Hostname, optional mit Port.</string>
 </resources>
