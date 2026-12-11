@@ -997,12 +997,24 @@ private fun WithdrawDialog(
                     inProgress = true
                     errorText = null
                     scope.launch {
+                        val wanted = amount.trim()
                         val res = NodeHost.withdrawFromKdfToWallet(
                             coin = coin,
                             targetWallet = selectedWallet,
-                            amount = amount.trim().takeIf { it.isNotBlank() },
-                            max = amount.isBlank() || amount == availableBalance.toPlainString(),
-                        )
+                            amount = wanted.takeIf { it.isNotBlank() },
+                            max = wanted.isBlank() || wanted == availableBalance.toPlainString(),
+                        ).recoverCatching { error ->
+                            // a coin network charges the fee on top: the received amount alone cannot pay it
+                            if (wanted.isNotBlank() && org.elektronnet.mobile.kdf.ClaimRetry.isInsufficientFunds(error.message)) {
+                                NodeHost.withdrawFromKdfToWallet(
+                                    coin = coin,
+                                    targetWallet = selectedWallet,
+                                    max = true,
+                                ).getOrThrow()
+                            } else {
+                                throw error
+                            }
+                        }
                         inProgress = false
                         res.fold(
                             onSuccess = { txHash -> onSuccess(txHash, selectedWallet) },

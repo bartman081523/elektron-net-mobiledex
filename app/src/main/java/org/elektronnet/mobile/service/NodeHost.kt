@@ -193,15 +193,12 @@ object NodeHost {
                         org.elektronnet.mobile.kdf.ClaimAction.Claim -> {
                             // marked only after the move went through, so a failure is retried on the next tick
                             val received = org.elektronnet.mobile.kdf.SwapClaimPolicy.amountText(decision.amount)
-                            runCatching {
-                                kotlinx.coroutines.runBlocking {
-                                    withdrawFromKdfToWallet(
-                                        decision.coin,
-                                        decision.wallet!!,
-                                        amount = received,
-                                        max = false,
-                                    )
-                                }
+                            kotlinx.coroutines.runBlocking {
+                                withdrawClaim(
+                                    coin = decision.coin,
+                                    wallet = decision.wallet!!,
+                                    amount = received,
+                                )
                             }.onSuccess {
                                 claimed += sw.uuid
                                 store.claimedSwaps = claimed
@@ -222,16 +219,28 @@ object NodeHost {
     }
 
     /**
+     * Moves exactly [amount] of [coin] into [wallet]. A coin network charges its
+     * fee on top, so a swap wallet that holds only the received amount refuses
+     * that withdraw; only then the whole balance of the coin is swept instead.
+     * The user's goal is a wallet without leftover mesh balance, not a fee guess.
+     */
+    private suspend fun withdrawClaim(coin: String, wallet: String, amount: String): Result<String> {
+        val first = withdrawFromKdfToWallet(coin, wallet, amount = amount, max = false)
+        val error = first.exceptionOrNull() ?: return first
+        if (!org.elektronnet.mobile.kdf.ClaimRetry.isInsufficientFunds(error.message)) return first
+        return withdrawFromKdfToWallet(coin, wallet, max = true)
+    }
+
+    /**
      * Moves the received side of one swap into [wallet] and remembers the choice
      * for the coin, so the next swap of that coin needs no question. Called from
      * the wallet picker and from the "claim" button on a finished swap.
      */
     suspend fun claimInto(coin: String, wallet: String, amount: java.math.BigDecimal): Result<String> =
-        withdrawFromKdfToWallet(
+        withdrawClaim(
             coin = coin,
-            targetWallet = wallet,
+            wallet = wallet,
             amount = org.elektronnet.mobile.kdf.SwapClaimPolicy.amountText(amount),
-            max = false,
         ).onSuccess {
             mapCoinWallet(coin, wallet)
             missingWalletCoin = null
