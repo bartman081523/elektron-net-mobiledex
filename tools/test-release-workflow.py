@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Contract test for the release workflow.
+
+The release path is the one thing that cannot be tried out without spending a
+runner, and a silent mistake there means either no release at all or an APK
+nobody can update. This test pins the parts that have to stay true, so an edit
+that removes the signing check or the CI gate fails in a second instead of after
+a twenty minute build.
+
+Deliberately no PyYAML: the runner image does not guarantee it, and the things
+worth checking (the triggers, the gate, the signing step) are visible in the
+plain text of the file.
+
+Run with:  python3 -I tools/test-release-workflow.py
+"""
+
+import pathlib
+import sys
+
+WORKFLOW = pathlib.Path(__file__).resolve().parent.parent / ".github" / "workflows" / "release.yml"
+
+failures = []
+
+
+def check(name, condition, detail=""):
+    if condition:
+        print(f"ok   {name}")
+    else:
+        print(f"FAIL {name}{': ' + detail if detail else ''}")
+        failures.append(name)
+
+
+def block(text, start, end):
+    """Return the text between two top-level keys, to scope a search to one job."""
+    a = text.find(start)
+    if a < 0:
+        return ""
+    b = text.find(end, a + len(start))
+    return text[a:b] if b > 0 else text[a:]
+
+
+def main():
+    if not WORKFLOW.exists():
+        print(f"FAIL {WORKFLOW} is missing")
+        return 1
+    text = WORKFLOW.read_text()
+
+    on_block = block(text, "\non:", "\npermissions:")
+    check("triggers on a v* tag", "tags:" in on_block and "v*" in on_block)
+    check("triggers on green CI", "workflow_run:" in on_block,
+          "the automatic path needs the CI result as the gate")
+    check("triggers manually", "workflow_dispatch:" in on_block)
+
+    prepare = block(text, "\n  prepare:", "\n  native:")
+    # The gate is what keeps a red build from publishing.
+    check("prepare is gated", "conclusion == 'success'" in prepare,
+          "a red CI run must not release")
+    check("gate checks the default branch", "default_branch" in prepare,
+          "a feature-branch build must not release")
+    check("gate skips an already released commit", "targetCommitish" in prepare,
+          "a repeated push of the same version is a no-op, not a rebuild")
+    check("gate exposes a publish flag", "publish:" in prepare)
+    # The version has to come from the tree, otherwise every release needs a
+    # version-bump commit.
+    check("derives the version from the tree",
+          "core-manifest" in prepare and "mobile-version.txt" in prepare,
+          "the automatic path needs CORE_TAG and mobile-version.txt")
+    check("validates with version.py", "tools/version.py" in prepare)
+
+    native = block(text, "\n  native:", "\n  apk:")
+    check("native respects the gate", "publish == 'true'" in native)
+    check("native builds from the tested commit", "workflow_run.head_sha" in native,
+          "workflow_run puts the default branch in github.ref")
+
+    apk = block(text, "\n  apk:", "\n  publish:")
+    check("apk respects the gate", "publish == 'true'" in apk)
+    check("apk builds from the tested commit", "workflow_run.head_sha" in apk)
+    check("builds both flavors", "assembleMainnet" in apk and "assembleTnet" in apk)
+    # Signing is the difference between a release and a test build.
+    check("requires the release keystore", "ELEKTRON_KEYSTORE_BASE64" in apk,
+          "release builds must use the release key")
+    check("rejects the public test key", "public test key" in apk,
+          "a test-signed APK must never be published")
+    check("verifies the signing certificate", "apksigner" in apk)
+
+    publish = text[text.find("\n  publish:"):]
+    check("publish respects the gate", "publish == 'true'" in publish)
+    check("publishes with gh release", "gh release" in publish)
+    check("uploads checksums", "SHA256SUMS" in publish)
+
+    # A second workflow that dispatched this one was removed; keep it gone.
+    stale = WORKFLOW.parent / "auto-release.yml"
+    check("no leftover auto-release.yml", not stale.exists(),
+          "the trigger belongs in release.yml")
+
+    if failures:
+        print(f"\n{len(failures)} check(s) failed")
+        return 1
+    print("\nthe release workflow contract holds")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

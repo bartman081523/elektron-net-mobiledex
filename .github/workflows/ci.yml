@@ -2,7 +2,6 @@ name: ci
 
 on:
   push:
-    branches: [mobilenode, main, dex, "m[0-9]*", "feat/**", "fix/**"]
   pull_request:
   workflow_dispatch:
 
@@ -25,6 +24,8 @@ jobs:
         run: bash native-build/tests/test-fetch-core.sh
       - name: Helper release tag selection
         run: bash native-build/tests/test-fetch-helpers.sh
+      - name: Release workflow contract
+        run: python3 -I tools/test-release-workflow.py
 
   app:
     runs-on: ubuntu-24.04
