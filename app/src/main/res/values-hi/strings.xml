@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d कॉइन</string>
     <string name="swap_wallet_missing_title">%1$s के लिए कोई वॉलेट नहीं</string>
     <string name="swap_wallet_missing_body">%1$s स्वैप वॉलेट में आ गया। अभी वॉलेट बनाएँ, अगले स्वैप पर यह वहाँ चला जाएगा, या इसे स्वैप वॉलेट में रहने दें।</string>
+    <string name="swap_wallet_pick_body">%1$s एक से अधिक वॉलेट में उपलब्ध है। वह वॉलेट चुनें जो इसे प्राप्त करे; यह चयन अगले स्वैप के लिए सुरक्षित रहता है।</string>
     <string name="swap_wallet_create">वॉलेट बनाएँ</string>
     <string name="swap_wallet_later">बाद में</string>
     <string name="swap_wallet_auto">%1$s वॉलेट %2$s में स्थानांतरित हुआ</string>

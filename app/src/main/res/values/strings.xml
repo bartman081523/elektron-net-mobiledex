@@ -1049,6 +1049,7 @@
     <string name="market_coins">%1$d coins</string>
     <string name="swap_wallet_missing_title">No wallet for %1$s</string>
     <string name="swap_wallet_missing_body">%1$s arrived in the swap wallet. Create a wallet now and it moves there on the next swap, or keep it in the swap wallet.</string>
+    <string name="swap_wallet_pick_body">%1$s is available in more than one wallet. Choose the one that takes it; the choice is kept for the next swap.</string>
     <string name="swap_wallet_create">Create wallet</string>
     <string name="swap_wallet_later">Later</string>
     <string name="swap_wallet_auto">%1$s moved into the wallet %2$s</string>

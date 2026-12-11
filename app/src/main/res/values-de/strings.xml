@@ -1004,6 +1004,7 @@
     <string name="market_coins">%1$d Coins</string>
     <string name="swap_wallet_missing_title">Keine Wallet für %1$s</string>
     <string name="swap_wallet_missing_body">%1$s ist in der Swap-Wallet angekommen. Lege jetzt eine Wallet an, dann wandert es beim nächsten Swap dorthin, oder lass es in der Swap-Wallet.</string>
+    <string name="swap_wallet_pick_body">%1$s liegt in mehr als einer Wallet. Wähle die Wallet, die es aufnehmen soll; die Auswahl gilt für den nächsten Swap.</string>
     <string name="swap_wallet_create">Wallet anlegen</string>
     <string name="swap_wallet_later">Später</string>
     <string name="swap_wallet_auto">%1$s wurde in die Wallet %2$s übertragen</string>

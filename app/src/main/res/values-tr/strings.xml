@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d coin</string>
     <string name="swap_wallet_missing_title">%1$s için cüzdan yok</string>
     <string name="swap_wallet_missing_body">%1$s takas cüzdanına geldi. Şimdi bir cüzdan oluşturun, bir sonraki takasta oraya aktarılır; ya da takas cüzdanında bırakın.</string>
+    <string name="swap_wallet_pick_body">%1$s birden fazla cüzdanda mevcut. Onu alacak cüzdanı seçin; seçim bir sonraki takas için saklanır.</string>
     <string name="swap_wallet_create">Cüzdan oluştur</string>
     <string name="swap_wallet_later">Daha sonra</string>
     <string name="swap_wallet_auto">%1$s, %2$s cüzdanına aktarıldı</string>

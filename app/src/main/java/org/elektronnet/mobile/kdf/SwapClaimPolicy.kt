@@ -9,7 +9,7 @@ enum class ClaimAction {
     /** Move the received amount into the mapped wallet. */
     Claim,
 
-    /** The coin could get a wallet, but the app has none: ask the user. */
+    /** The coin could get a wallet, but the app has none (or several, none preferred): ask the user. */
     AskForWallet,
 
     /** The node does not carry that chain: the swap wallet stays the wallet. */
@@ -21,19 +21,28 @@ data class ClaimDecision(
     val coin: String,
     val amount: BigDecimal,
     val wallet: String? = null,
+    /** Wallets of the coin the user may pick from when action is AskForWallet. */
+    val candidates: List<String> = emptyList(),
 )
 
 /**
  * Decides what happens to the received side of a finished swap. Pure so the
  * rule can be tested without a node: the engine reports `my_*` as what this
  * wallet receives, `other_*` as what it paid.
+ *
+ * The result must reach the coin's own wallet without a manual step, so the
+ * target comes from [ClaimTarget]: a mapped wallet, then the active wallet,
+ * then the only wallet of that coin. The user is asked only when several
+ * wallets of the coin exist and none of them is the preferred one.
  */
 object SwapClaimPolicy {
 
     fun decide(
         swap: SwapStatus,
         claimed: Set<String>,
-        walletForCoin: (String) -> String?,
+        wallets: List<ClaimWallet>,
+        mapped: String?,
+        activeWallet: String,
         canNodeHold: (String) -> Boolean,
     ): ClaimDecision? {
         if (swap.state != "Finished") return null
@@ -41,11 +50,12 @@ object SwapClaimPolicy {
         // the engine reports my_coin/my_amount as the side this wallet receives
         if (swap.myAmount <= BigDecimal.ZERO) return null
         val coin = swap.myCoin
-        val wallet = walletForCoin(coin)
-        return when {
-            wallet != null -> ClaimDecision(ClaimAction.Claim, coin, swap.myAmount, wallet)
-            canNodeHold(coin) -> ClaimDecision(ClaimAction.AskForWallet, coin, swap.myAmount)
-            else -> ClaimDecision(ClaimAction.KeepInMesh, coin, swap.myAmount)
+        return when (val target = ClaimTarget.resolve(coin, wallets, mapped, activeWallet, canNodeHold(coin))) {
+            is ClaimTarget.Resolved.Wallet -> ClaimDecision(ClaimAction.Claim, coin, swap.myAmount, target.name)
+            is ClaimTarget.Resolved.Ask ->
+                ClaimDecision(ClaimAction.AskForWallet, coin, swap.myAmount, candidates = target.candidates)
+            is ClaimTarget.Resolved.KeepInMesh ->
+                ClaimDecision(ClaimAction.KeepInMesh, coin, swap.myAmount)
         }
     }
 

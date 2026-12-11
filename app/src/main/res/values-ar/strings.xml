@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d عملات</string>
     <string name="swap_wallet_missing_title">لا توجد محفظة لـ %1$s</string>
     <string name="swap_wallet_missing_body">وصل %1$s إلى محفظة المقايضة. أنشئ محفظة الآن وسيُنقل إليها في المقايضة التالية، أو اتركه في محفظة المقايضة.</string>
+    <string name="swap_wallet_pick_body">%1$s متاح في أكثر من محفظة. اختر المحفظة التي تستقبله، وسيُحفظ الاختيار للمقايضة التالية.</string>
     <string name="swap_wallet_create">إنشاء محفظة</string>
     <string name="swap_wallet_later">لاحقًا</string>
     <string name="swap_wallet_auto">تم نقل %1$s إلى المحفظة %2$s</string>

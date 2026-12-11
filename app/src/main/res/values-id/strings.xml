@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d koin</string>
     <string name="swap_wallet_missing_title">Tidak ada dompet untuk %1$s</string>
     <string name="swap_wallet_missing_body">%1$s tiba di dompet swap. Buat dompet sekarang dan dana akan dipindahkan pada swap berikutnya, atau biarkan di dompet swap.</string>
+    <string name="swap_wallet_pick_body">%1$s tersedia di lebih dari satu dompet. Pilih dompet yang menerimanya; pilihan ini disimpan untuk swap berikutnya.</string>
     <string name="swap_wallet_create">Buat dompet</string>
     <string name="swap_wallet_later">Nanti</string>
     <string name="swap_wallet_auto">%1$s dipindahkan ke dompet %2$s</string>

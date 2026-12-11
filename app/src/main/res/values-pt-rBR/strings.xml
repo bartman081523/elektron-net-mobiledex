@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d moedas</string>
     <string name="swap_wallet_missing_title">Nenhuma carteira para %1$s</string>
     <string name="swap_wallet_missing_body">%1$s chegou à carteira de troca. Crie uma carteira agora e ele será transferido na próxima troca, ou deixe-o na carteira de troca.</string>
+    <string name="swap_wallet_pick_body">%1$s está disponível em mais de uma carteira. Escolha a que deve recebê-lo; a escolha vale para a próxima troca.</string>
     <string name="swap_wallet_create">Criar carteira</string>
     <string name="swap_wallet_later">Depois</string>
     <string name="swap_wallet_auto">%1$s foi transferido para a carteira %2$s</string>

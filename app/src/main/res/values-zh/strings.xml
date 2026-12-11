@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d 个币种</string>
     <string name="swap_wallet_missing_title">没有 %1$s 的钱包</string>
     <string name="swap_wallet_missing_body">%1$s 已到达交换钱包。现在创建钱包，下次交换时会转入其中；也可以继续留在交换钱包。</string>
+    <string name="swap_wallet_pick_body">%1$s 存在于多个钱包中。请选择接收它的钱包；该选择会用于下次交换。</string>
     <string name="swap_wallet_create">创建钱包</string>
     <string name="swap_wallet_later">稍后</string>
     <string name="swap_wallet_auto">%1$s 已转入钱包 %2$s</string>
