@@ -60,7 +60,7 @@ class SendEngineIntegrationTest {
             val own = ReceiveWallet(rpc, object : AddressStore { override var current: String? = null }).newAddress()
             rpc.call("sendtoaddress", linkedMapOf("address" to own, "amount" to 5.0, "fee_rate" to 10), "miner")
             rpc.call("generatetoaddress", listOf(1, miner), "miner")
-            block(Env(rpc, SendEngine(rpc, AddressCheck(testnet = true, hrp = "bcrt")), miner))
+            block(Env(rpc, SendEngine(rpc, AddressCheck(testnet = true, hrp = "rbe")), miner))
         } finally {
             supervisor.stop()
             dir.deleteRecursively()

@@ -55,11 +55,11 @@ class Testnet4FlavorTest {
 
     @Test
     fun theAddressPrefixMatchesTheBundledNode() {
-        // Measured: elektrond v4.0.6 -testnet4 getnewaddress -> tb1q35jatq9...
-        // tbe1... only arrives with a node built from main, so the app must accept tb1...
-        assertEquals("tb", AddressCheck.TESTNET_HRP)
+        // Measured on 2026-12-12: the node from our fork v4.0.7 derives tbe1q... on
+        // Testnet4, and the v4.0.6 node it replaced derived tb1q... and was rejected.
+        assertEquals("tbe", AddressCheck.TESTNET_HRP)
         onTestnetFlavor()
-        assertEquals("tb", ChainConfig.bech32Hrp)
+        assertEquals("tbe", ChainConfig.bech32Hrp)
     }
 
     @Test

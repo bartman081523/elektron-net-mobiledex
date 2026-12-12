@@ -28,9 +28,10 @@ class AddressCheck(private val testnet: Boolean, private val hrp: String = if (t
     }
 
     companion object {
-        // The bundled node v4.0.6 derives tb1... on Testnet4; tbe1... needs a node built from main.
-        // Measured on 2026-12-11 (elektrond v4.0.6 -testnet4 getnewaddress -> tb1q35jatq9...).
-        const val TESTNET_HRP = "tb"
+        // The bundled node v4.0.7 from our fork derives tbe1... on Testnet4.
+        // Measured on 2026-12-12 (elektrond v4.0.7 -testnet4 getnewaddress -> tbe1q...);
+        // the v4.0.6 node answered tb1q... and the app rejected it.
+        const val TESTNET_HRP = "tbe"
     }
 }
 

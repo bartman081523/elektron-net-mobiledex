@@ -31,7 +31,7 @@ private class Party(val tag: String, val rpc: WalletRpc, wordlist: List<String>,
 }
 
 private class Env(val rpc: WalletRpc, val miner: String, val words: List<String>, val dir: File) {
-    val addresses = AddressCheck(testnet = true, hrp = "bcrt")
+    val addresses = AddressCheck(testnet = true, hrp = "rbe")
     fun mine(n: Int) = rpc.call("generatetoaddress", listOf(n, miner), "miner")
     fun fund(address: String, amount: Double) {
         rpc.call("sendtoaddress", linkedMapOf("address" to address, "amount" to amount, "fee_rate" to 10), "miner")
@@ -301,7 +301,7 @@ class SweepAndMessageIntegrationTest {
         assertEquals(SweepFailure.InvalidDestination, (expect { engine.plan(scan, "nonsense", BigDecimal.ONE) } as SweepException).failure)
         val key = engine.parseKey(wif)
         val tiny = SweepScan(listOf(key), listOf(SweepUtxo("a".repeat(64), 0, 400L, "0014" + "00".repeat(20), SweepType.P2wpkh, key, null)))
-        val dest = Bech32.encode("bcrt", 0, ByteArray(20) { 3 })
+        val dest = Bech32.encode("rbe", 0, ByteArray(20) { 3 })
         assertEquals(SweepFailure.TooSmall, (expect { engine.plan(tiny, dest, BigDecimal("5")) } as SweepException).failure)
         assertEquals(SweepFailure.NothingFound, (expect { engine.scan(listOf(key)) } as SweepException).failure)
     }
@@ -324,7 +324,7 @@ class SweepAndMessageIntegrationTest {
         assertEquals(VerifyResult.UnsupportedAddress, tools.verify("nonsense", signature, "x"))
         assertEquals(VerifyResult.Valid, tools.verify(address.uppercase(), signature, "hello escrow"))
 
-        val foreign = Bech32.encode("bcrt", 0, ByteArray(20) { 9 })
+        val foreign = Bech32.encode("rbe", 0, ByteArray(20) { 9 })
         assertEquals(MessageFailure.NotOurAddress, (expect { tools.sign(foreign, "x", PASS) } as MessageException).failure)
         assertEquals(MessageFailure.WrongPassphrase, (expect { tools.sign(address, "x", "wrong passphrase!") } as MessageException).failure)
         assertEquals(MessageFailure.InvalidAddress, (expect { tools.sign("nonsense", "x", PASS) } as MessageException).failure)

@@ -76,7 +76,7 @@ class WatchOnlyIntegrationTest {
         rpc.call("generatetoaddress", listOf(1, miner), "miner")
         assertEquals(200_000_000L, WalletReader(rpc, "watch").balances().trustedLep)
 
-        val check = AddressCheck(testnet = true, hrp = "bcrt")
+        val check = AddressCheck(testnet = true, hrp = "rbe")
         val prepared = SendEngine(rpc, check, "watch").prepare(SendRequest(miner, 100_000_000L, false, FeeSource(rpc).options()[1].lepPerVb))
         val tools = PsbtTools(rpc) { listOf("watch", "signer") }
         val unsigned = ur(prepared.psbt)

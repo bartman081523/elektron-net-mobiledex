@@ -51,7 +51,7 @@ class MultiWalletIntegrationTest {
             assertEquals(1, CoinControl(rpc, "elektron_2").coins().size)
             assertEquals(0, CoinControl(rpc, WalletBootstrap.DEFAULT_WALLET).coins().size)
 
-            val engine = SendEngine(rpc, AddressCheck(testnet = true, hrp = "bcrt"), "elektron_2")
+            val engine = SendEngine(rpc, AddressCheck(testnet = true, hrp = "rbe"), "elektron_2")
             val rate = FeeSource(rpc).options()[1].lepPerVb
             val prepared = engine.prepare(SendRequest(miner, 100_000_000L, false, rate))
             try {

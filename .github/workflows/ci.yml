@@ -34,6 +34,8 @@ jobs:
         run: python3 -I tools/test-release-workflow.py
       - name: Dependency resolution survives a Maven Central rate limit
         run: python3 -I tools/test-gradle-ci.py
+      - name: Address prefixes match the bundled node
+        run: python3 -I tools/test-hrp.py
 
   app:
     # Push only, see the trigger comment. A manual run counts as a push: there is

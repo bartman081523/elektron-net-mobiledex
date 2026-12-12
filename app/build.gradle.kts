@@ -82,9 +82,9 @@ android {
             buildConfigField("String", "NODE_CHAIN_ARG", "\"-testnet4\"")
             // a fresh data directory: the old testnet3 chain, its headers and its wallet stay untouched in files/node-testnet
             buildConfigField("String", "DATADIR_NAME", "\"node-testnet4\"")
-            // HRP matches the bundled node v4.0.6: it still derives tb1... on Testnet4,
-            // tbe1... needs a node built from main (see doc-elektron/guideline-distribution-and-signing.md)
-            buildConfigField("String", "BECH32_HRP", "\"tb\"")
+            // HRP matches the bundled node v4.0.7 from our fork, which derives tbe1... on Testnet4
+            // (see doc-elektron/guideline-distribution-and-signing.md)
+            buildConfigField("String", "BECH32_HRP", "\"tbe\"")
             buildConfigField("int", "P2P_PORT", "48333")
             buildConfigField("int", "RPC_PORT", "48332")
             buildConfigField("String", "DEFAULT_THEME", "\"red\"")

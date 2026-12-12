@@ -40,7 +40,7 @@ class ReceiveWalletIntegrationTest {
             val first = receive.currentAddress()
             assertEquals(first, receive.currentAddress())
             assertEquals(first, store.current)
-            assertTrue(first.startsWith("bcrt1q") || first.contains("1q"))
+            assertTrue(first.startsWith("rbe1q") || first.contains("1q"))
 
             rpc.call("createwallet", linkedMapOf("wallet_name" to "miner"), null)
             val minerAddress = rpc.call("getnewaddress", emptyList<Any?>(), "miner").toString()

@@ -32,7 +32,7 @@ class WalletAutoLoadIntegrationTest {
             assertTrue("elektron" !in (rpc.call("listwallets", emptyList<Any?>(), null) as List<*>))
 
             val address = rpc.call("getnewaddress", emptyList<Any?>(), "elektron").toString()
-            assertTrue(address.startsWith("bcrt1"))
+            assertTrue(address.startsWith("rbe1"))
             assertTrue("elektron" in (rpc.call("listwallets", emptyList<Any?>(), null) as List<*>))
 
             val failure = try {
