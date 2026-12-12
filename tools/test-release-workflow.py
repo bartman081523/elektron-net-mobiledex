@@ -14,6 +14,7 @@ plain text of the file.
 Run with:  python3 -I tools/test-release-workflow.py
 """
 
+import os
 import pathlib
 import sys
 
@@ -61,10 +62,27 @@ def main():
           "a repeated push of the same version is a no-op, not a rebuild")
     check("gate exposes a publish flag", "publish:" in prepare)
     # The version has to come from the tree, otherwise every release needs a
-    # version-bump commit.
-    check("derives the version from the tree",
-          "core-manifest" in prepare and "mobile-version.txt" in prepare,
-          "the automatic path needs CORE_TAG and mobile-version.txt")
+    # version-bump commit. The node half cannot come from app/src/main/assets/
+    # core-manifest/: that directory is a gitignored build artifact, so it is
+    # absent in a fresh checkout (measured: "grep: … No such file or directory",
+    # prepare exit 2). It comes from the resolver the native build uses instead.
+    check("derives the mobile version from the tree", "mobile-version.txt" in prepare,
+          "the automatic path needs mobile-version.txt")
+    check("derives the node version from the resolver",
+          "native-build/resolve-core-tag.sh" in prepare,
+          "reading core-manifest/ fails in a fresh checkout, it is gitignored")
+    prepare_code = "\n".join(
+        line for line in prepare.splitlines() if not line.strip().startswith("#")
+    )
+    check("does not read the gitignored core-manifest",
+          "assets/core-manifest" not in prepare_code,
+          "that path does not exist in a fresh checkout")
+    check("the resolver exists and is executable",
+          os.access(WORKFLOW.parent.parent.parent / "native-build" / "resolve-core-tag.sh", os.X_OK),
+          "prepare calls it, so it has to be checked in as executable")
+    check("the resolver reuses the native build's tag selection",
+          "fetch-core.sh" in (WORKFLOW.parent.parent.parent / "native-build" / "resolve-core-tag.sh").read_text(),
+          "a second copy of the selection logic would drift from the node that is built")
     check("validates with version.py", "tools/version.py" in prepare)
 
     native = block(text, "\n  native:", "\n  apk:")

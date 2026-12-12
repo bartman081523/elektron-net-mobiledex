@@ -4,14 +4,16 @@
 #
 #   push of a v* tag            the tag is the version, for a deliberate release
 #   green CI on the default branch
-#                               the version is read from the tree, so a normal
-#                               merge releases without a version-bump commit
+#                               the version is derived, so a normal merge
+#                               releases without a version-bump commit
 #   manual run                  the version is typed in
 #
-# The version lives in the tree in two parts:
+# The version has two parts:
 #
-#   node    app/src/main/assets/core-manifest/arm64-v8a.env  -> CORE_TAG=v4.0.6
-#   wallet  app/mobile-version.txt                           -> 0.2.1
+#   node    the highest final release tag of the node repository, resolved by
+#           native-build/resolve-core-tag.sh (not read from the generated
+#           core-manifest/, which is a gitignored build artifact)  -> v4.0.6
+#   wallet  app/mobile-version.txt                                  -> 0.2.1
 #
 # so the tag is v4.0.6-m0.2.1. A wallet bump changes the tag and with it the
 # version code, which is what Android needs for an update. Pushing again with the
@@ -74,7 +76,11 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             version="$GITHUB_REF_NAME"
           elif [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
-            node_tag=$(grep -m1 '^CORE_TAG=' app/src/main/assets/core-manifest/arm64-v8a.env | cut -d= -f2-)
+            # The node tag cannot be read from app/src/main/assets/core-manifest/:
+            # that directory is a gitignored build artifact, so a fresh checkout has
+            # no arm64-v8a.env (measured: "No such file or directory"). Ask the same
+            # resolver the native build uses, so the tag and the built node agree.
+            node_tag=$(bash native-build/resolve-core-tag.sh | cut -d' ' -f1)
             wallet=$(tr -d '[:space:]' < app/mobile-version.txt)
             version="${node_tag#v}-m$wallet"
           else
