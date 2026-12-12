@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d монет</string>
     <string name="swap_wallet_missing_title">Нет кошелька для %1$s</string>
     <string name="swap_wallet_missing_body">%1$s поступил в обменный кошелёк. Создайте кошелёк сейчас — при следующем обмене средства уйдут туда, или оставьте их в обменном кошельке.</string>
+    <string name="swap_wallet_pick_body">%1$s доступен в нескольких кошельках. Выберите тот, который должен его получить; выбор сохранится для следующего обмена.</string>
     <string name="swap_wallet_create">Создать кошелёк</string>
     <string name="swap_wallet_later">Позже</string>
     <string name="swap_wallet_auto">%1$s переведён в кошелёк %2$s</string>
@@ -1014,6 +1015,10 @@
     <string name="settings_net_electrum">Electrum-индексатор (host:port)</string>
     <string name="settings_net_relay">Адрес релея (пусто: без релея)</string>
     <string name="settings_net_invalid">%1$s — не host:port</string>
+    <string name="settings_net_seed_invalid">%1$s is not a host name or IP. The engine takes a bare IP or host name, the port follows from the netid.</string>
+    <string name="settings_net_seed_port">%1$s carries a port. The engine takes a bare IP or host name, the port follows from the netid.</string>
     <string name="settings_net_save">Сохранить сетевой профиль</string>
     <string name="settings_net_saved">Сохранено. Движок перезапускается с новым профилем.</string>
+    <string name="net_clearnet_title">Clearnet / LAN</string>
+    <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
 </resources>

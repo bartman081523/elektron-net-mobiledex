@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d 코인</string>
     <string name="swap_wallet_missing_title">%1$s 지갑이 없습니다</string>
     <string name="swap_wallet_missing_body">%1$s이(가) 스왑 지갑에 도착했습니다. 지금 지갑을 만들면 다음 스왑에서 그곳으로 이동하고, 스왑 지갑에 그대로 둘 수도 있습니다.</string>
+    <string name="swap_wallet_pick_body">%1$s이(가) 여러 지갑에 있습니다. 받을 지갑을 선택하세요. 이 선택은 다음 스왑에도 적용됩니다.</string>
     <string name="swap_wallet_create">지갑 만들기</string>
     <string name="swap_wallet_later">나중에</string>
     <string name="swap_wallet_auto">%1$s을(를) %2$s 지갑으로 옮겼습니다</string>
@@ -1014,6 +1015,10 @@
     <string name="settings_net_electrum">Electrum 인덱서 (호스트:포트)</string>
     <string name="settings_net_relay">릴레이 주소 (비우면 릴레이 없음)</string>
     <string name="settings_net_invalid">%1$s 은(는) 호스트:포트가 아닙니다</string>
+    <string name="settings_net_seed_invalid">%1$s is not a host name or IP. The engine takes a bare IP or host name, the port follows from the netid.</string>
+    <string name="settings_net_seed_port">%1$s carries a port. The engine takes a bare IP or host name, the port follows from the netid.</string>
     <string name="settings_net_save">네트워크 프로필 저장</string>
     <string name="settings_net_saved">저장됨. 엔진이 새 프로필로 다시 시작됩니다.</string>
+    <string name="net_clearnet_title">Clearnet / LAN</string>
+    <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
 </resources>

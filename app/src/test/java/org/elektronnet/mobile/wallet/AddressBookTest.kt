@@ -7,9 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AddressBookTest {
-    private val check = AddressCheck(testnet = true, hrp = "bcrt")
-    private val a = "bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080"
-    private val b = "bcrt1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qzf4jry"
+    private val check = AddressCheck(testnet = true, hrp = "rbe")
+    private val a = "rbe1qw508d6qejxtdg4y5r3zarvary0c5xw7kfeae7y"
+    private val b = "rbe1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3q6ngj46"
 
     private fun book() = AddressBook(Files.createTempDirectory("book").toFile().resolve("sub/book.json"), check)
 

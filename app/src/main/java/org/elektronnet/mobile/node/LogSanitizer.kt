@@ -5,7 +5,7 @@ object LogSanitizer {
     private val ipv6 = Regex("""\[?[0-9a-fA-F]*:[0-9a-fA-F:]{2,}\]?(?::\d{1,5})?""")
     private val onion = Regex("""\b[a-z2-7]{16,56}\.onion(?::\d{1,5})?\b""")
     private val i2p = Regex("""\b[a-z2-7]{16,56}\.b32\.i2p(?::\d{1,5})?\b""")
-    private val bech32 = Regex("""\b(?:be|tb|bcrt)1[02-9ac-hj-np-z]{11,87}\b""", RegexOption.IGNORE_CASE)
+    private val bech32 = Regex("""\b(?:be|tbe|rbe|tb|bcrt)1[02-9ac-hj-np-z]{11,87}\b""", RegexOption.IGNORE_CASE)
     private val base58 = Regex("""\b[13mn2][1-9A-HJ-NP-Za-km-z]{25,34}\b""")
     private val path = Regex("""/(?:data|storage|sdcard|mnt)/[^\s'"]*""")
 

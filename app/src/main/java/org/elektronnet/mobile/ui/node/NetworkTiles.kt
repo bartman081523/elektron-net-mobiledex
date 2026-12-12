@@ -74,6 +74,7 @@ fun NetworkTilesSection(telemetry: Telemetry?) {
     tiles.forEach { tile ->
         NetworkTileCard(tile, network.peers.filter { if (tile.net == ConnNet.Tor) PeerAddress.isOnion(it) else PeerAddress.isI2p(it) })
     }
+    ClearnetPeersCard(network.peers.filter { PeerAddress.isClearnet(it) })
 }
 
 @Composable
@@ -137,6 +138,71 @@ private fun NetworkTileCard(tile: NetworkTile, peers: List<String>) {
 }
 
 private const val LOG_LINES = 30
+
+/**
+ * The peers that are neither onion nor I2P: a full node on the same network.
+ * On the isolated test chain the only public peer is pruned and never hands out
+ * blocks, so this is the peer that actually lets the chain advance.
+ */
+@Composable
+private fun ClearnetPeersCard(peers: List<String>) {
+    val scope = rememberCoroutineScope()
+    val scan = LocalPeerScan.current
+    var text by remember { mutableStateOf("") }
+    val result = NodeHost.peerResult
+    GlassCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusDot(connColor(ConnNet.IPv4))
+                Text(stringResource(R.string.net_clearnet_title), style = MaterialTheme.typography.titleMedium)
+            }
+            if (peers.isEmpty()) {
+                Hint(stringResource(R.string.net_peer_none))
+            } else {
+                peers.forEach { peer ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(PeerAddress.shown(peer), fontFamily = ElektronMono, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { scope.launch(Dispatchers.IO) { NodeHost.removePeer(peer) } }) { Text(stringResource(R.string.net_peer_remove)) }
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it; NodeHost.peerResult = null },
+                label = { Text(stringResource(R.string.net_peer_field)) },
+                isError = result == NodeHost.PeerResult.Invalid,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    enabled = text.isNotBlank(),
+                    onClick = {
+                        scope.launch {
+                            val outcome = withContext(Dispatchers.IO) { NodeHost.addPeer(text) }
+                            if (outcome == NodeHost.PeerResult.Added || outcome == NodeHost.PeerResult.Saved) text = ""
+                        }
+                    },
+                ) { Text(stringResource(R.string.net_peer_add)) }
+                OutlinedButton(onClick = scan) { Text(stringResource(R.string.net_peer_scan)) }
+            }
+            result?.let {
+                Text(
+                    stringResource(
+                        when (it) {
+                            NodeHost.PeerResult.Added -> R.string.net_peer_added
+                            NodeHost.PeerResult.Saved -> R.string.net_peer_saved
+                            NodeHost.PeerResult.Exists -> R.string.net_peer_exists
+                            NodeHost.PeerResult.Invalid -> R.string.net_peer_invalid
+                        },
+                    ),
+                    color = if (it == NodeHost.PeerResult.Invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                )
+            }
+            Hint(stringResource(R.string.net_clearnet_hint))
+        }
+    }
+}
 
 private fun isMono(value: TileValue): Boolean = value is TileValue.Text && value.mono
 

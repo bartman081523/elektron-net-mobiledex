@@ -2,7 +2,7 @@
   "genesis_hash": "00000006b054338443f1a5d5534df21eab0d13232028158ae198edbb169f9dad",
   "min_protocol_version": 70017,
   "subversion_contains": "Elektron",
-  "regtest_hrp": "bcrt",
+  "regtest_hrp": "rbe",
   "checkpoint_interval_regtest": 100,
   "blockchaininfo_fields": ["blocks", "headers", "verificationprogress", "initialblockdownload", "pruned", "pruneheight", "size_on_disk", "chain", "bestblockhash"],
   "networkinfo_fields": ["connections", "connections_in", "connections_out", "localservices", "localservicesnames", "networkactive", "protocolversion", "subversion", "relayfee"],

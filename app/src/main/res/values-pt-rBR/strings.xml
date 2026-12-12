@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d moedas</string>
     <string name="swap_wallet_missing_title">Nenhuma carteira para %1$s</string>
     <string name="swap_wallet_missing_body">%1$s chegou à carteira de troca. Crie uma carteira agora e ele será transferido na próxima troca, ou deixe-o na carteira de troca.</string>
+    <string name="swap_wallet_pick_body">%1$s está disponível em mais de uma carteira. Escolha a que deve recebê-lo; a escolha vale para a próxima troca.</string>
     <string name="swap_wallet_create">Criar carteira</string>
     <string name="swap_wallet_later">Depois</string>
     <string name="swap_wallet_auto">%1$s foi transferido para a carteira %2$s</string>
@@ -1014,6 +1015,10 @@
     <string name="settings_net_electrum">Indexador Electrum (host:porta)</string>
     <string name="settings_net_relay">Endereço de relay (vazio: sem relay)</string>
     <string name="settings_net_invalid">%1$s não é host:porta</string>
+    <string name="settings_net_seed_invalid">%1$s is not a host name or IP. The engine takes a bare IP or host name, the port follows from the netid.</string>
+    <string name="settings_net_seed_port">%1$s carries a port. The engine takes a bare IP or host name, the port follows from the netid.</string>
     <string name="settings_net_save">Salvar perfil de rede</string>
     <string name="settings_net_saved">Salvo. O motor reinicia com o novo perfil.</string>
+    <string name="net_clearnet_title">Clearnet / LAN</string>
+    <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
 </resources>

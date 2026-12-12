@@ -65,7 +65,7 @@ class RestoredCoinTypeZeroFileIntegrationTest {
             assertEquals(coinAddress, (rpc.call("listunspent", emptyList<Any?>(), "elektron_2") as List<*>).map { (it as Map<*, *>)["address"].toString() }.single())
 
             // sending with the same engine the app uses
-            val engine = SendEngine(rpc, AddressCheck(testnet = true, hrp = "bcrt"), "elektron_2")
+            val engine = SendEngine(rpc, AddressCheck(testnet = true, hrp = "rbe"), "elektron_2")
             val prepared = engine.prepare(SendRequest(miner, 250_000_000L, false, FeeSource(rpc).options()[1].lepPerVb))
             val txid = engine.send(prepared, pass)
             rpc.call("generatetoaddress", listOf(1, miner), "miner")

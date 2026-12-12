@@ -193,7 +193,10 @@ class KdfSupervisor(
             // (repeatable), relay=<ip> to serve as a P2P relay ourselves.
             // peers.txt (bare seed lines) stays supported for older setups.
             val net = readNetworkProfile()
-            val extraPeers = if (net.seeds.isNotEmpty()) {
+            // A seed the engine cannot parse makes it refuse to start, and the
+            // app then shows a dead engine instead of the typo. Keep the
+            // accepted lines and name the dropped ones in the log.
+            val rawPeers = if (net.seeds.isNotEmpty()) {
                 net.seeds
             } else {
                 File(kdfDir, "peers.txt")
@@ -202,6 +205,11 @@ class KdfSupervisor(
                     ?.map { it.trim() }
                     ?.filter { it.isNotEmpty() && !it.startsWith("#") }
                     .orEmpty()
+            }
+            val extraPeers = rawPeers.filter { KdfNetProfile.validSeed(it) }
+            val dropped = rawPeers.filterNot { KdfNetProfile.validSeed(it) }
+            if (dropped.isNotEmpty()) {
+                output.add("seed ignored, the engine takes a bare IP or a host name (the port follows from the netid): ${dropped.joinToString()}")
             }
             val conf = KdfConfig.buildConfig(
                 kdfDir = kdfDir,
@@ -212,6 +220,7 @@ class KdfSupervisor(
                 extraSeednodes = extraPeers,
                 electrumServers = net.electrum.ifEmpty { KdfConfig.TELEK_ELECTRUM_SERVERS },
                 relayIp = net.relayIp,
+                lanAddress = LanAddress.current(context),
             )
             confFile.writeText(Json.stringify(conf))
 

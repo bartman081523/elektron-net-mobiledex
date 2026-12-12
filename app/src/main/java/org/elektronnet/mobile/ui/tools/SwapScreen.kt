@@ -123,6 +123,8 @@ fun SwapScreen(
     }
 
     var missingWalletCoin by remember { mutableStateOf<String?>(null) }
+    var missingWalletCandidates by remember { mutableStateOf(emptyList<String>()) }
+    var missingWalletAmount by remember { mutableStateOf(java.math.BigDecimal.ZERO) }
     var claimNote by remember { mutableStateOf<String?>(null) }
 
     fun refreshData() {
@@ -163,9 +165,11 @@ fun SwapScreen(
         NodeHost.lastClaimError?.let { claimNote = it }
     }
 
-    // a finished swap of a coin without a wallet asks whether to create one
+    // a finished swap the rule could not place asks which wallet takes it
     LaunchedEffect(NodeHost.missingWalletCoin) {
         NodeHost.missingWalletCoin?.let { coin ->
+            missingWalletCandidates = NodeHost.missingWalletCandidates
+            missingWalletAmount = NodeHost.missingWalletAmount ?: java.math.BigDecimal.ZERO
             missingWalletCoin = coin
             NodeHost.missingWalletCoin = null
         }
@@ -872,22 +876,37 @@ fun SwapScreen(
         }
 
         missingWalletCoin?.let { coin ->
-            AlertDialog(
-                onDismissRequest = { missingWalletCoin = null },
-                title = { Text(stringResource(R.string.swap_wallet_missing_title, coin)) },
-                text = { Text(stringResource(R.string.swap_wallet_missing_body, coin)) },
-                confirmButton = {
-                    Button(onClick = {
-                        NodeHost.pendingCoinWallet = coin
-                        missingWalletCoin = null
-                        onAddWallet()
-                    }) { Text(stringResource(R.string.swap_wallet_create)) }
+            MissingWalletDialog(
+                coin = coin,
+                candidates = missingWalletCandidates,
+                onDismiss = {
+                    missingWalletCoin = null
+                    missingWalletCandidates = emptyList()
+                    missingWalletAmount = java.math.BigDecimal.ZERO
                 },
-                dismissButton = {
-                    TextButton(onClick = { missingWalletCoin = null }) {
-                        Text(stringResource(R.string.swap_wallet_later))
+                onCreateWallet = {
+                    NodeHost.pendingCoinWallet = coin
+                    missingWalletCoin = null
+                    missingWalletCandidates = emptyList()
+                    missingWalletAmount = java.math.BigDecimal.ZERO
+                    onAddWallet()
+                },
+                onPickWallet = { wallet, amount ->
+                    scope.launch(Dispatchers.IO) {
+                        val result = NodeHost.claimInto(coin, wallet, amount)
+                        withContext(Dispatchers.Main) {
+                            claimNote = result.fold(
+                                onSuccess = { context.getString(R.string.swap_wallet_auto, coin, wallet) },
+                                onFailure = { err -> org.elektronnet.mobile.kdf.KdfErrorText.readable(err.message ?: err.toString()) },
+                            )
+                            missingWalletCoin = null
+                            missingWalletCandidates = emptyList()
+                            missingWalletAmount = java.math.BigDecimal.ZERO
+                            refreshData()
+                        }
                     }
                 },
+                amountFor = { missingWalletAmount },
             )
         }
     }
@@ -978,12 +997,24 @@ private fun WithdrawDialog(
                     inProgress = true
                     errorText = null
                     scope.launch {
+                        val wanted = amount.trim()
                         val res = NodeHost.withdrawFromKdfToWallet(
                             coin = coin,
                             targetWallet = selectedWallet,
-                            amount = amount.trim().takeIf { it.isNotBlank() },
-                            max = amount.isBlank() || amount == availableBalance.toPlainString(),
-                        )
+                            amount = wanted.takeIf { it.isNotBlank() },
+                            max = wanted.isBlank() || wanted == availableBalance.toPlainString(),
+                        ).recoverCatching { error ->
+                            // a coin network charges the fee on top: the received amount alone cannot pay it
+                            if (wanted.isNotBlank() && org.elektronnet.mobile.kdf.ClaimRetry.isInsufficientFunds(error.message)) {
+                                NodeHost.withdrawFromKdfToWallet(
+                                    coin = coin,
+                                    targetWallet = selectedWallet,
+                                    max = true,
+                                ).getOrThrow()
+                            } else {
+                                throw error
+                            }
+                        }
                         inProgress = false
                         res.fold(
                             onSuccess = { txHash -> onSuccess(txHash, selectedWallet) },
@@ -1099,6 +1130,60 @@ private fun ShareAddressDialog(
         confirmButton = {
             Button(onClick = onDismiss) {
                 Text(stringResource(R.string.action_ok))
+            }
+        },
+    )
+}
+/**
+ * Asks which wallet takes a finished swap's result. When the app already owns
+ * wallets of the coin, the user picks one and the choice is remembered, so the
+ * next swap of that coin needs no question. Without any wallet of the coin the
+ * dialog offers to create one.
+ */
+@Composable
+private fun MissingWalletDialog(
+    coin: String,
+    candidates: List<String>,
+    amountFor: () -> BigDecimal,
+    onDismiss: () -> Unit,
+    onCreateWallet: () -> Unit,
+    onPickWallet: (String, BigDecimal) -> Unit,
+) {
+    var busy by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.swap_wallet_missing_title, coin)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (candidates.isEmpty()) {
+                    Text(stringResource(R.string.swap_wallet_missing_body, coin))
+                } else {
+                    Text(stringResource(R.string.swap_wallet_pick_body, coin))
+                    candidates.forEach { name ->
+                        OutlinedButton(
+                            onClick = {
+                                busy = true
+                                onPickWallet(name, amountFor())
+                            },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("$name ($coin)")
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (candidates.isEmpty()) {
+                Button(onClick = onCreateWallet) { Text(stringResource(R.string.swap_wallet_create)) }
+            } else {
+                Button(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.swap_wallet_later)) }
+            }
+        },
+        dismissButton = {
+            if (candidates.isEmpty()) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.swap_wallet_later)) }
             }
         },
     )

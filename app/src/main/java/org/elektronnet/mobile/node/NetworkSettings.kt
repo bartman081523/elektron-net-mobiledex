@@ -72,8 +72,15 @@ data class NetworkSettings(
 ) {
     fun normalized(): NetworkSettings = NetworkSettings(tor.normalized(), i2p.normalized(), peers.mapNotNull(PeerAddress::parse).distinct().take(MAX_PEERS))
 
-    // peers added by hand, only those of a network that is switched on
-    fun activePeers(): List<String> = normalized().peers.filter { (PeerAddress.isOnion(it) && tor.enabled) || (PeerAddress.isI2p(it) && i2p.enabled) }
+    // peers added by hand: an anonymity network's peer only when that network is switched on,
+    // a clearnet peer (a full node on the local network) always
+    fun activePeers(): List<String> = normalized().peers.filter {
+        when {
+            PeerAddress.isOnion(it) -> tor.enabled
+            PeerAddress.isI2p(it) -> i2p.enabled
+            else -> true
+        }
+    }
 
     companion object {
         const val MAX_PEERS = 50

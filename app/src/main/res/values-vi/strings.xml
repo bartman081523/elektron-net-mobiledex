@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d loại tiền</string>
     <string name="swap_wallet_missing_title">Không có ví cho %1$s</string>
     <string name="swap_wallet_missing_body">%1$s đã vào ví hoán đổi. Hãy tạo ví ngay, lần hoán đổi sau sẽ chuyển vào đó, hoặc để nguyên trong ví hoán đổi.</string>
+    <string name="swap_wallet_pick_body">%1$s có trong nhiều ví. Hãy chọn ví sẽ nhận; lựa chọn được giữ cho lần hoán đổi sau.</string>
     <string name="swap_wallet_create">Tạo ví</string>
     <string name="swap_wallet_later">Để sau</string>
     <string name="swap_wallet_auto">%1$s đã được chuyển vào ví %2$s</string>
@@ -1014,6 +1015,10 @@
     <string name="settings_net_electrum">Chỉ mục Electrum (host:cổng)</string>
     <string name="settings_net_relay">Địa chỉ relay (trống: không relay)</string>
     <string name="settings_net_invalid">%1$s không phải host:cổng</string>
+    <string name="settings_net_seed_invalid">%1$s is not a host name or IP. The engine takes a bare IP or host name, the port follows from the netid.</string>
+    <string name="settings_net_seed_port">%1$s carries a port. The engine takes a bare IP or host name, the port follows from the netid.</string>
     <string name="settings_net_save">Lưu hồ sơ mạng</string>
     <string name="settings_net_saved">Đã lưu. Công cụ khởi động lại với hồ sơ mới.</string>
+    <string name="net_clearnet_title">Clearnet / LAN</string>
+    <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
 </resources>

@@ -174,22 +174,33 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             val electrumLines = electrum.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val seedLines = seeds.lines().map { it.trim() }.filter { it.isNotEmpty() }
             val invalid = electrumLines.firstOrNull { !org.elektronnet.mobile.kdf.KdfNetProfile.validEndpoint(it) }
             if (invalid != null) {
                 Hint(stringResource(R.string.settings_net_invalid, invalid))
+            }
+            // The engine takes a bare IP or a host name; the port follows from the netid
+            val badSeed = seedLines.firstOrNull { !org.elektronnet.mobile.kdf.KdfNetProfile.validSeed(it) }
+            val badSeedProblem = badSeed?.let { org.elektronnet.mobile.kdf.KdfNetProfile.seedProblem(it) }
+            if (badSeed != null && badSeedProblem != null) {
+                val text = when (badSeedProblem) {
+                    org.elektronnet.mobile.kdf.SeedProblem.PortNotAllowed -> stringResource(R.string.settings_net_seed_port, badSeed)
+                    else -> stringResource(R.string.settings_net_seed_invalid, badSeed)
+                }
+                Hint(text)
             }
             Button(
                 onClick = {
                     supervisor?.saveNetworkProfile(
                         org.elektronnet.mobile.kdf.NetworkProfile(
-                            seeds = seeds.lines().map { it.trim() }.filter { it.isNotEmpty() },
+                            seeds = seedLines,
                             electrum = electrumLines,
                             relayIp = relay.trim().ifEmpty { null },
                         ),
                     )
                     saved = true
                 },
-                enabled = invalid == null,
+                enabled = invalid == null && badSeed == null,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.settings_net_save)) }
             if (saved) Hint(stringResource(R.string.settings_net_saved)) 

@@ -35,6 +35,7 @@
     "getaddressesbylabel": {"tier": "open"},
     "getaddressinfo": {"tier": "open"},
     "getaddrmaninfo": {"tier": "open"},
+    "getattestationbatch": {"tier": "open", "heavy": true},
     "getbalance": {"tier": "open"},
     "getbalances": {"tier": "open"},
     "getbestblockhash": {"tier": "open"},

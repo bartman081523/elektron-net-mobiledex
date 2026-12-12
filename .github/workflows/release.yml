@@ -1,8 +1,36 @@
+# Release an APK for this app.
+#
+# Three ways in, all of them end in the same build:
+#
+#   push of a v* tag            the tag is the version, for a deliberate release
+#   green CI on the default branch
+#                               the version is derived, so a normal merge
+#                               releases without a version-bump commit
+#   manual run                  the version is typed in
+#
+# The version has two parts:
+#
+#   node    the highest final release tag of the node repository, resolved by
+#           native-build/resolve-core-tag.sh (not read from the generated
+#           core-manifest/, which is a gitignored build artifact)  -> v4.0.6
+#   wallet  app/mobile-version.txt                                  -> 0.2.1
+#
+# so the tag is v4.0.6-m0.2.1. A wallet bump changes the tag and with it the
+# version code, which is what Android needs for an update. Pushing again with the
+# same two numbers keeps the tag and replaces its assets, so a release always
+# points at the last green default-branch build.
+#
+# The automatic path is a `workflow_run` on the CI result and not a tag push: a
+# tag pushed with the default GITHUB_TOKEN does not start a workflow run, GitHub
+# suppresses it. Nobody has to hold a personal token for a release.
 name: release
 
 on:
   push:
     tags: ["v*"]
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       version:
@@ -13,11 +41,19 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}-${{ inputs.version || github.ref_name }}
+  group: release-${{ github.event.workflow_run.head_sha || github.ref || inputs.version }}
   cancel-in-progress: false
 
 jobs:
   prepare:
+    # Only a green push on the default branch releases automatically. A red run,
+    # a cancelled run and a pull_request run all stop here. Nothing is hard-coded
+    # to a branch name, so moving the default branch does not stop the releases.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == github.event.repository.default_branch)
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.v.outputs.version }}
@@ -26,18 +62,54 @@ jobs:
       mobile_version: ${{ steps.v.outputs.mobile_version }}
       version_code: ${{ steps.v.outputs.version_code }}
       prerelease: ${{ steps.v.outputs.prerelease }}
+      publish: ${{ steps.gate.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 0
       - id: v
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then version=$GITHUB_REF_NAME; else version=$INPUT_VERSION; fi
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="$GITHUB_REF_NAME"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            # The node tag cannot be read from app/src/main/assets/core-manifest/:
+            # that directory is a gitignored build artifact, so a fresh checkout has
+            # no arm64-v8a.env (measured: "No such file or directory"). Ask the same
+            # resolver the native build uses, so the tag and the built node agree.
+            node_tag=$(bash native-build/resolve-core-tag.sh | cut -d' ' -f1)
+            wallet=$(tr -d '[:space:]' < app/mobile-version.txt)
+            version="${node_tag#v}-m$wallet"
+          else
+            version="$INPUT_VERSION"
+          fi
           python3 -I tools/version.py "$version" --mobile-file app/mobile-version.txt > "$RUNNER_TEMP/version.out"
           cat "$RUNNER_TEMP/version.out" | tee -a "$GITHUB_OUTPUT"
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.v.outputs.tag }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          publish=true
+          if target=$(gh release view "$TAG" --json targetCommitish -q .targetCommitish 2>/dev/null); then
+            if [[ $target == "$SHA" ]]; then
+              echo "$TAG already points at $SHA, nothing to do"
+              publish=false
+            else
+              echo "$TAG points at $target, replacing it with $SHA"
+            fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
   native:
     needs: prepare
+    if: needs.prepare.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
@@ -45,6 +117,8 @@ jobs:
       CORE_REF: ${{ format('v{0}', needs.prepare.outputs.node_version) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
       - name: Pin the NDK checksum
         run: |
           source native-build/core-source.env
@@ -75,6 +149,7 @@ jobs:
 
   apk:
     needs: [prepare, native]
+    if: needs.prepare.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
@@ -84,6 +159,8 @@ jobs:
       BUILD_TYPE: release
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
       - uses: actions/download-artifact@v4
         with:
           name: native
@@ -125,7 +202,9 @@ jobs:
       - name: Build the APKs
         run: |
           variant=Release; dir=release
-          gradle --no-daemon -PappVersionName="$VERSION" -PappVersionCode="$VERSION_CODE" -PappNodeVersion="$NODE_VERSION" \
+          # A Maven Central rate limit (HTTP 429) would otherwise fail the release
+          # at dependency resolution; the retry keeps a 429 from costing a version.
+          bash tools/gradle-ci.sh -PappVersionName="$VERSION" -PappVersionCode="$VERSION_CODE" -PappNodeVersion="$NODE_VERSION" \
             ":app:assembleMainnet$variant" ":app:assembleTnet$variant"
           mkdir -p dist
           cp "app/build/outputs/apk/mainnet/$dir/app-mainnet-$dir.apk" "dist/Elektron-Mobile-$VERSION.apk"
@@ -187,6 +266,7 @@ jobs:
 
   publish:
     needs: [prepare, apk]
+    if: needs.prepare.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
@@ -201,7 +281,7 @@ jobs:
       - name: Create or update the release
         env:
           GH_REPO: ${{ github.repository }}
-          TARGET: ${{ github.sha }}
+          TARGET: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           flags=()
           if [[ $PRERELEASE == true ]]; then

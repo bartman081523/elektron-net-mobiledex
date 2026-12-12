@@ -173,6 +173,7 @@ object KdfConfig {
         extraSeednodes: List<String> = emptyList(),
         electrumServers: List<String> = TELEK_ELECTRUM_SERVERS,
         relayIp: String? = null,
+        lanAddress: String? = null,
     ): Map<String, Any?> {
         val dbDir = File(kdfDir, "db").apply { mkdirs() }
         val netid = if (isTestnet) NETID_TESTNET else NETID_MAINNET
@@ -187,7 +188,7 @@ object KdfConfig {
                     "p2shtype" to 196,
                     "wiftype" to 239,
                     "segwit" to true,
-                    "bech32_hrp" to "tb",
+                    "bech32_hrp" to "tbe",
                     "address_format" to mapOf("format" to "segwit"),
                     "decimals" to 8,
                     "txfee" to 1000,
@@ -211,7 +212,7 @@ object KdfConfig {
                     "p2shtype" to 196,
                     "wiftype" to 239,
                     "segwit" to true,
-                    "bech32_hrp" to "tb",
+                    "bech32_hrp" to "tbe",
                     "address_format" to mapOf("format" to "segwit"),
                     "decimals" to 8,
                     "txfee" to 1000,
@@ -331,7 +332,18 @@ object KdfConfig {
             config["i_am_seed"] = true
             config["is_bootstrap_node"] = false
             config["myipaddr"] = relayIp.trim()
+        } else {
+            // Without a relay address the engine used to open no listening socket at all,
+            // so no other phone could ever find it (testnet-p2p-report.md). It listens on
+            // its own P2P port now; the announcement address stays empty until the LAN
+            // address is known, because a wrong myipaddr is worse than none.
+            config["i_am_seed"] = true
+            config["is_bootstrap_node"] = false
+            lanAddress?.trim()?.takeIf { it.isNotEmpty() }?.let { config["myipaddr"] = it }
         }
+        // The RPC stays on loopback in every branch: listening on P2P must never mean
+        // exposing the password-protected trading API to the network.
+        config["rpcip"] = DEFAULT_RPC_HOST
         return config
     }
 }

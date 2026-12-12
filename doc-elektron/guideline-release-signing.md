@@ -98,10 +98,30 @@ Open `keystore-base64.txt`, select everything (Ctrl+A), copy it (Ctrl+C) and pas
 
 ## 4. Run a release
 
-1. Merge the code and set the wallet version in `app/mobile-version.txt` if needed.
-2. Tag the commit `v<node version>-m<wallet version>`, for example `v4.0.6-m0.1.1`, and push the tag. Or start the `release` workflow manually and enter the same version.
-3. The workflow builds the node from the matching `elektron-net` release tag, builds both APKs, checks the certificate with `apksigner verify --print-certs`, and publishes the APKs, `SHA256SUMS.txt` and notes with the certificate fingerprint.
-4. Compare the printed fingerprint with the one you noted in §2.
+There are two paths and they build the same thing.
+
+**Automatic.** Merge to the default branch. When the `ci` workflow finishes green
+for that push, `release.yml` starts on the `workflow_run` result, reads the
+version from the tree (`CORE_TAG` in `app/src/main/assets/core-manifest/arm64-v8a.env`
+plus `app/mobile-version.txt`) and publishes. No version-bump commit and no tag
+are needed, and nobody has to hold a personal token: a tag pushed with the
+default `GITHUB_TOKEN` would not start a workflow at all, GitHub suppresses it.
+Three conditions gate it — the run succeeded, it was a push, and it was on
+`repository.default_branch` — so a red build and a feature branch never publish.
+If the release of that version already points at the commit, nothing happens.
+
+**Deliberate.** Tag the commit `v<node version>-m<wallet version>`, for example
+`v4.0.6-m0.1.1`, and push the tag. Or start the `release` workflow manually and
+enter the same version.
+
+The workflow builds the node from the matching `elektron-net` release tag, builds
+both APKs, checks the certificate with `apksigner verify --print-certs`, and
+publishes the APKs, `SHA256SUMS.txt` and notes with the certificate fingerprint.
+Compare the printed fingerprint with the one you noted in §2.
+
+For a build without publishing, use the `prerelease` workflow: it signs with the
+public test key and the `.nightly` application ID, so it can never replace a
+release install.
 
 Switching a device from a test build to a release build is a fresh install, because the signing keys and application IDs differ. Export the wallet file or keep the recovery phrase first.
 

@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d コイン</string>
     <string name="swap_wallet_missing_title">%1$s のウォレットがありません</string>
     <string name="swap_wallet_missing_body">%1$s がスワップウォレットに届きました。今ウォレットを作成すると次回のスワップでそこへ移動します。スワップウォレットに残すこともできます。</string>
+    <string name="swap_wallet_pick_body">%1$s は複数のウォレットにあります。受け取るウォレットを選んでください。選択は次回のスワップでも使われます。</string>
     <string name="swap_wallet_create">ウォレットを作成</string>
     <string name="swap_wallet_later">後で</string>
     <string name="swap_wallet_auto">%1$s をウォレット %2$s に移動しました</string>
@@ -1014,6 +1015,10 @@
     <string name="settings_net_electrum">Electrum インデクサー（ホスト:ポート）</string>
     <string name="settings_net_relay">リレーアドレス（空: リレーなし）</string>
     <string name="settings_net_invalid">%1$s は ホスト:ポート ではありません</string>
+    <string name="settings_net_seed_invalid">%1$s is not a host name or IP. The engine takes a bare IP or host name, the port follows from the netid.</string>
+    <string name="settings_net_seed_port">%1$s carries a port. The engine takes a bare IP or host name, the port follows from the netid.</string>
     <string name="settings_net_save">ネットワークプロファイルを保存</string>
     <string name="settings_net_saved">保存しました。エンジンは新しいプロファイルで再起動します。</string>
+    <string name="net_clearnet_title">Clearnet / LAN</string>
+    <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
 </resources>

@@ -40,7 +40,7 @@ class CoinControlIntegrationTest {
             rpc.call("sendtoaddress", linkedMapOf("address" to own, "amount" to 2.0, "fee_rate" to 10), "miner")
             rpc.call("sendtoaddress", linkedMapOf("address" to receive.newAddress(), "amount" to 3.0, "fee_rate" to 10), "miner")
             rpc.call("generatetoaddress", listOf(1, miner), "miner")
-            block(Env(rpc, SendEngine(rpc, AddressCheck(testnet = true, hrp = "bcrt")), CoinControl(rpc), miner, own))
+            block(Env(rpc, SendEngine(rpc, AddressCheck(testnet = true, hrp = "rbe")), CoinControl(rpc), miner, own))
         } finally {
             supervisor.stop()
             dir.deleteRecursively()
@@ -210,7 +210,7 @@ class CoinControlIntegrationTest {
         assertFalse(env.rpc.call("decodepsbt", listOf(tooBig.psbt), null).toString().contains(reused.txid) && tooBig.review.inputs == 1)
     }
 
-    private fun reusing(env: Env) = SendEngine(env.rpc, AddressCheck(testnet = true, hrp = "bcrt"), spendReused = { true })
+    private fun reusing(env: Env) = SendEngine(env.rpc, AddressCheck(testnet = true, hrp = "rbe"), spendReused = { true })
 
     private fun makeReused(env: Env) {
         env.send.send(env.send.prepare(SendRequest(env.miner, 100_000_000L, false, rate(env))), pass)

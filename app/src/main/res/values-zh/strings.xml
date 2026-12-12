@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d 个币种</string>
     <string name="swap_wallet_missing_title">没有 %1$s 的钱包</string>
     <string name="swap_wallet_missing_body">%1$s 已到达交换钱包。现在创建钱包，下次交换时会转入其中；也可以继续留在交换钱包。</string>
+    <string name="swap_wallet_pick_body">%1$s 存在于多个钱包中。请选择接收它的钱包；该选择会用于下次交换。</string>
     <string name="swap_wallet_create">创建钱包</string>
     <string name="swap_wallet_later">稍后</string>
     <string name="swap_wallet_auto">%1$s 已转入钱包 %2$s</string>
@@ -1014,6 +1015,10 @@
     <string name="settings_net_electrum">Electrum 索引器（主机:端口）</string>
     <string name="settings_net_relay">中继地址（留空：无中继）</string>
     <string name="settings_net_invalid">%1$s 不是 主机:端口</string>
+    <string name="settings_net_seed_invalid">%1$s is not a host name or IP. The engine takes a bare IP or host name, the port follows from the netid.</string>
+    <string name="settings_net_seed_port">%1$s carries a port. The engine takes a bare IP or host name, the port follows from the netid.</string>
     <string name="settings_net_save">保存网络配置</string>
     <string name="settings_net_saved">已保存。引擎将以新配置重启。</string>
+    <string name="net_clearnet_title">Clearnet / LAN</string>
+    <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
 </resources>

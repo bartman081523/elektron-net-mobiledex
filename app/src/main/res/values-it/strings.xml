@@ -1003,6 +1003,7 @@
     <string name="market_coins">%1$d monete</string>
     <string name="swap_wallet_missing_title">Nessun portafoglio per %1$s</string>
     <string name="swap_wallet_missing_body">%1$s è arrivato nel portafoglio di scambio. Crea ora un portafoglio e verrà trasferito al prossimo scambio, oppure lascialo nel portafoglio di scambio.</string>
+    <string name="swap_wallet_pick_body">%1$s è disponibile in più di un portafoglio. Scegli quello che deve riceverlo; la scelta vale per il prossimo scambio.</string>
     <string name="swap_wallet_create">Crea portafoglio</string>
     <string name="swap_wallet_later">Più tardi</string>
     <string name="swap_wallet_auto">%1$s è stato trasferito nel portafoglio %2$s</string>
@@ -1014,6 +1015,10 @@
     <string name="settings_net_electrum">Indexer Electrum (host:porta)</string>
     <string name="settings_net_relay">Indirizzo relay (vuoto: nessun relay)</string>
     <string name="settings_net_invalid">%1$s non è host:porta</string>
+    <string name="settings_net_seed_invalid">%1$s is not a host name or IP. The engine takes a bare IP or host name, the port follows from the netid.</string>
+    <string name="settings_net_seed_port">%1$s carries a port. The engine takes a bare IP or host name, the port follows from the netid.</string>
     <string name="settings_net_save">Salva profilo di rete</string>
     <string name="settings_net_saved">Salvato. Il motore si riavvia con il nuovo profilo.</string>
+    <string name="net_clearnet_title">Clearnet / LAN</string>
+    <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
 </resources>

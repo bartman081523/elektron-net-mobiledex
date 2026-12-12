@@ -37,9 +37,11 @@ class PaymentTest {
         assertEquals(AddressKind.Invalid, main.classify("1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN3"))
         assertEquals(AddressKind.Invalid, main.classify(""))
         assertEquals(AddressKind.Invalid, main.classify("hello"))
-        assertEquals(AddressKind.Native, test.classify(Bech32.encode("tb", 0, program)))
+        assertEquals(AddressKind.Native, test.classify(Bech32.encode("tbe", 0, program)))
         assertEquals(AddressKind.ForeignNetwork("be"), test.classify(address))
-        assertEquals(AddressKind.ForeignNetwork("tb"), main.classify(Bech32.encode("tb", 0, program)))
+        assertEquals(AddressKind.ForeignNetwork("tbe"), main.classify(Bech32.encode("tbe", 0, program)))
+        assertEquals(AddressKind.ForeignNetwork("tb"), test.classify(Bech32.encode("tb", 0, program)))
+        assertEquals(AddressKind.ForeignNetwork("rbe"), test.classify(Bech32.encode("rbe", 0, program)))
         assertEquals(AddressKind.ForeignNetwork("bcrt"), test.classify(Bech32.encode("bcrt", 0, program)))
         assertEquals(AddressKind.Invalid, test.classify("1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2"))
     }
@@ -82,7 +84,7 @@ class PaymentTest {
     @Test
     fun bitcoinUriBuildAndParse() {
         val btcUris = PaymentUri("bitcoin", test, isBtc = true)
-        val tbAddress = Bech32.encode("tb", 0, program)
+        val tbAddress = Bech32.encode("tbe", 0, program)
         val request = PaymentRequest(tbAddress, 50_000_000L, label = "Sats for swap")
         val text = btcUris.build(request)
         assertEquals("bitcoin:$tbAddress?amount=0.5&label=Sats%20for%20swap", text)
