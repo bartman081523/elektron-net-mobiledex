@@ -26,6 +26,8 @@ jobs:
         run: bash native-build/tests/test-fetch-helpers.sh
       - name: Release workflow contract
         run: python3 -I tools/test-release-workflow.py
+      - name: Dependency resolution survives a Maven Central rate limit
+        run: python3 -I tools/test-gradle-ci.py
 
   app:
     runs-on: ubuntu-24.04

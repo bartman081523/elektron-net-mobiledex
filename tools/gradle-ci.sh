@@ -7,13 +7,20 @@
 #     Could not resolve org.jetbrains.kotlin:kotlin-reflect:2.0.21
 #     > Could not GET '...' Received status code 429 from server: Too Many Requests
 #
-# 429 is a rate limit, not a broken dependency: the next attempt gets through,
-# and Gradle keeps whatever it already resolved in its cache. A repository mirror
-# would fix it too, but pointing the build at another repository invalidates the
-# cache identity of every artifact and breaks `--offline` builds (measured: the
-# `assembleTnetDebug` that works offline today fails with "No cached version
-# available for offline mode"). A retry loop at the call site is the smaller
-# change and it leaves the local build untouched.
+# 429 is a rate limit, not a broken dependency. A retry alone is not enough:
+# the limit is bound to the runner's IP and outlasted four attempts (measured,
+# 2m46s of retries, every one 429), while the same commit built green in the
+# sibling repository. So this script does two things:
+#
+#   1. point the run at Google's official Maven Central mirror, and
+#   2. retry, because a transient failure is still possible.
+#
+# The mirror is set here rather than in `settings.gradle.kts` because a
+# repository hard-wired into the build changes the cache identity of every
+# artifact, and that is what breaks `--offline` (measured: `assembleTnetDebug`,
+# which builds offline today, failed with "No cached version available for
+# offline mode"). `settings.gradle.kts` reads this variable and falls back to
+# `mavenCentral()` when it is unset, so a local build is bit-for-bit unchanged.
 #
 # The runner has no ./gradlew: the wrapper is not committed, CI installs Gradle
 # through gradle/actions/setup-gradle. Locally the opposite is true, so this
@@ -21,6 +28,11 @@
 #
 # Usage: tools/gradle-ci.sh :app:assembleMainnetDebug :app:assembleTnetDebug
 set -uo pipefail
+
+# The retry is the second line of defence. The mirror above is the first: it is
+# what a rate limit that outlives four attempts (measured: 2m46s, all 429)
+# cannot reach.
+export ELEKTRON_MAVEN_CENTRAL_MIRROR="${ELEKTRON_MAVEN_CENTRAL_MIRROR-https://maven-central.storage-download.googleapis.com/maven2}"
 
 if [[ -x ./gradlew ]]; then
     gradle=(./gradlew)
