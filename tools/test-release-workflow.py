@@ -80,6 +80,13 @@ def main():
     check("the resolver exists and is executable",
           os.access(WORKFLOW.parent.parent.parent / "native-build" / "resolve-core-tag.sh", os.X_OK),
           "prepare calls it, so it has to be checked in as executable")
+    # Upstream's main has the Elektron test prefixes but no tag does, so a release
+    # build against upstream fails the node contract check. Measured: a v4.0.6 node
+    # answers bcrt1q/tb1q, which this wallet rejects.
+    core_source = (WORKFLOW.parent.parent.parent / "native-build" / "core-source.env").read_text()
+    check("the node comes from our fork, which tags the HRP fix",
+          "bartman081523/elektron-net" in core_source,
+          "upstream has no tag with tbe/rbe, a release build needs one")
     check("the resolver reuses the native build's tag selection",
           "fetch-core.sh" in (WORKFLOW.parent.parent.parent / "native-build" / "resolve-core-tag.sh").read_text(),
           "a second copy of the selection logic would drift from the node that is built")
