@@ -118,6 +118,19 @@ def main():
     check("no leftover auto-release.yml", not stale.exists(),
           "the trigger belongs in release.yml")
 
+    # `ci` runs on push and on pull_request. The Android build is the expensive
+    # half and used to run twice for the same commit, which doubled the Maven
+    # Central load on a shared runner for no extra signal.
+    ci = (WORKFLOW.parent / "ci.yml").read_text()
+    check("ci has an app job", "\n  app:" in ci)
+    app_job = ci[ci.find("\n  app:"):]
+    check("app runs on push only",
+          "event_name == 'push'" in app_job or "event_name != 'pull_request'" in app_job,
+          "a pull request must not repeat the Android build")
+    check("checks still runs for both events",
+          "pull_request:" in ci[:ci.find("\njobs:")],
+          "a pull request still needs the contract tests")
+
     if failures:
         print(f"\n{len(failures)} check(s) failed")
         return 1
