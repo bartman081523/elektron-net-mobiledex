@@ -48,9 +48,10 @@ class ReceiveWallet(
         }
     }.getOrNull()
 
+    // Fail-closed: if RPC check fails during scan/load, treat address as used so HD wallets never reuse an address.
     private fun hasReceived(address: String): Boolean = try {
-        (rpc.call("getreceivedbyaddress", listOf(address, 0), walletName) as? Number)?.toDouble()?.let { it > 0.0 } ?: false
+        (rpc.call("getreceivedbyaddress", listOf(address, 0), walletName) as? Number)?.toDouble()?.let { it > 0.0 } ?: true
     } catch (e: RpcException) {
-        false
+        true
     }
 }

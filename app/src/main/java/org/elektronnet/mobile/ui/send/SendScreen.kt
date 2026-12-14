@@ -90,12 +90,16 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
     var prepared by remember { mutableStateOf<PreparedSend?>(null) }
     var passphrase by remember { mutableStateOf("") }
     var failure by remember { mutableStateOf<SendFailure?>(null) }
+    var failureDetail by remember { mutableStateOf("") }
     var txid by remember { mutableStateOf<String?>(null) }
     var noteFromLink by remember { mutableStateOf<String?>(null) }
     var exportedPsbt by remember { mutableStateOf<String?>(null) }
     // a watch-only wallet cannot sign: the payment is handed over as an unsigned payment file for a signing device
     val watchOnly = escrow == null && NodeHost.isWatchOnly()
     var psbtOnly by remember { mutableStateOf(watchOnly) }
+    // without a network the payment can only be prepared as a payment file, it is sent later
+    val offlineOnly = NodeHost.latest?.headline is Headline.Paused
+    val psbtMode = psbtOnly || offlineOnly
     var advanced by remember { mutableStateOf(false) }
     var psbtSign by remember { mutableStateOf(!watchOnly) }
     var scanning by remember { mutableStateOf(false) }
@@ -152,7 +156,7 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
     }
 
     fun prepare() {
-        failure = null
+        failure = null; failureDetail = ""
         step = Step.Working
         val req = request()
         scope.launch {
@@ -160,20 +164,24 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
                 runCatching { NodeHost.sendEngine(walletName)?.prepare(req) ?: throw SendException(SendFailure.NodeNotReady) }
             }
             result.onSuccess { prepared = it; step = Step.Review }
-            result.onFailure { failure = (it as? SendException)?.failure ?: SendFailure.Unknown; step = Step.Fee }
+            result.onFailure {
+                failure = (it as? SendException)?.failure ?: SendFailure.Unknown
+                failureDetail = it.message.orEmpty()
+                step = Step.Fee
+            }
         }
     }
 
     fun send() {
         val ready = prepared ?: return
         val pass = passphrase
-        failure = null
+        failure = null; failureDetail = ""
         step = Step.Working
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val engine = NodeHost.sendEngine(walletName) ?: throw SendException(SendFailure.NodeNotReady)
-                    if (escrow != null || psbtOnly) engine.sign(ready, pass).psbt else engine.send(ready, pass)
+                    if (escrow != null || psbtMode) engine.sign(ready, pass).psbt else engine.send(ready, pass)
                 }
             }
             passphrase = ""
@@ -181,7 +189,7 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
                 if (escrow != null) {
                     exportedPsbt = it
                     withContext(Dispatchers.IO) { runCatching { NodeHost.escrowManager()?.addLog(escrow.id, org.elektronnet.mobile.wallet.EscrowLogKind.Request, it) } }
-                } else if (psbtOnly) {
+                } else if (psbtMode) {
                     exportedPsbt = it
                 } else {
                     txid = it
@@ -191,6 +199,7 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
             result.onFailure {
                 val f = (it as? SendException)?.failure ?: SendFailure.Unknown
                 failure = f
+                failureDetail = it.message.orEmpty()
                 step = if (f == SendFailure.WrongPassphrase) Step.Confirm else Step.Review
             }
         }
@@ -209,7 +218,7 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
         )
         return
     }
-    if (NodeHost.latest?.headline !is Headline.Synchronized && step != Step.Working && step != Step.Done) {
+    if (NodeHost.latest?.headline !is Headline.Synchronized && !offlineOnly && step != Step.Working && step != Step.Done) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.send_needs_sync))
             Button(onClick = onClose) { Text(stringResource(R.string.action_back)) }
@@ -247,7 +256,11 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
             org.elektronnet.mobile.ui.CoinBadge(NodeHost.activeCoinTicker)
         }
         if (escrow != null && step != Step.Done) Hint(stringResource(R.string.escrow_send_from))
-        failure?.let { Text(stringResource(failureText(it)), color = MaterialTheme.colorScheme.error) }
+        failure?.let {
+            Text(stringResource(failureText(it)), color = MaterialTheme.colorScheme.error)
+            // the reason the node gave, for a failure the app has no words for
+            if (it == SendFailure.Unknown && failureDetail.isNotBlank()) Text(failureDetail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         when (step) {
             Step.Recipient -> {
                 Text(stringResource(R.string.send_recipient_title), style = MaterialTheme.typography.headlineSmall)
@@ -282,6 +295,21 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
                     Column(modifier = Modifier.padding(start = 12.dp)) {
                         Text(stringResource(R.string.send_advanced))
                         Text(stringResource(R.string.send_advanced_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (advanced && escrow == null && !watchOnly && !offlineOnly) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(checked = psbtOnly, onCheckedChange = { psbtOnly = it })
+                        Column(modifier = Modifier.padding(start = 12.dp)) {
+                            Text(stringResource(R.string.send_psbt_only))
+                            Text(stringResource(R.string.send_psbt_only_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    if (psbtOnly) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Switch(checked = psbtSign, onCheckedChange = { psbtSign = it })
+                            Text(stringResource(R.string.send_psbt_sign), modifier = Modifier.padding(start = 12.dp))
+                        }
                     }
                 }
                 Button(
@@ -458,19 +486,11 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
                     }
                     ReviewLine(stringResource(R.string.send_review_total)) { Text(elek(review.totalLep), style = MaterialTheme.typography.titleLarge); FiatLine(review.totalLep) }
                     if (watchOnly) Text(stringResource(R.string.send_watch_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (escrow == null && advanced && !watchOnly) {
+                    if (offlineOnly && escrow == null && !watchOnly) {
+                        Text(stringResource(R.string.send_offline_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Switch(checked = psbtOnly, onCheckedChange = { psbtOnly = it })
-                            Column(modifier = Modifier.padding(start = 12.dp)) {
-                                Text(stringResource(R.string.send_psbt_only))
-                                Text(stringResource(R.string.send_psbt_only_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        if (psbtOnly) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Switch(checked = psbtSign, onCheckedChange = { psbtSign = it })
-                                Text(stringResource(R.string.send_psbt_sign), modifier = Modifier.padding(start = 12.dp))
-                            }
+                            Switch(checked = psbtSign, onCheckedChange = { psbtSign = it })
+                            Text(stringResource(R.string.send_psbt_sign), modifier = Modifier.padding(start = 12.dp))
                         }
                     }
                     if (escrow == null) {
@@ -515,7 +535,7 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
                         enabled = !embed || (prepared?.request?.message != null && prepared?.request?.message == EmbeddedMessage.clean(messageDraft)),
                         onClick = {
                             val ready = prepared
-                            if (psbtOnly && !psbtSign && ready != null) {
+                            if (psbtMode && !psbtSign && ready != null) {
                                 exportedPsbt = ready.psbt
                                 step = Step.Done
                             } else {
@@ -523,7 +543,7 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(if (escrow != null) R.string.escrow_sign_action else if (psbtOnly) R.string.send_psbt_create else R.string.action_send)) }
+                    ) { Text(stringResource(if (escrow != null) R.string.escrow_sign_action else if (psbtMode) R.string.send_psbt_create else R.string.action_send)) }
                 }
             }
             Step.Confirm -> {
@@ -556,6 +576,13 @@ fun SendScreen(initialUri: String?, onClose: () -> Unit, onDone: (String?) -> Un
                     } else {
                         Text(stringResource(R.string.send_psbt_ready_title), style = MaterialTheme.typography.headlineSmall)
                         Text(stringResource(if (psbtSign) R.string.send_psbt_ready_signed else R.string.send_psbt_ready_unsigned))
+                        // the data of the prepared payment next to the file, so it can be noted down for later
+                        prepared?.review?.let { review ->
+                            ReviewLine(stringResource(R.string.send_review_to)) { Text(review.address, fontFamily = ElektronMono, style = MaterialTheme.typography.bodySmall) }
+                            ReviewLine(stringResource(R.string.send_review_amount)) { Text(elek(review.amountLep)) }
+                            ReviewLine(stringResource(R.string.tx_fee)) { Text(elek(review.feeLep) + "  (" + stringResource(R.string.send_fee_rate, review.feeRate.toPlainString()) + ")") }
+                            ReviewLine(stringResource(R.string.send_review_total)) { Text(elek(review.totalLep)) }
+                        }
                     }
                     Text(psbt, fontFamily = ElektronMono, style = MaterialTheme.typography.bodySmall, maxLines = 8)
                     org.elektronnet.mobile.ui.tools.PsbtQr(psbt)

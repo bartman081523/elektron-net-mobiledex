@@ -46,6 +46,13 @@ object ElectrumWalletParser {
         return isElectrumEncrypted(trimmed) || isElectrumPlaintext(trimmed)
     }
 
+    fun requiresPassphrase(raw: String): Boolean {
+        val trimmed = raw.trim()
+        if (isElectrumEncrypted(trimmed)) return true
+        if (!isElectrumPlaintext(trimmed)) return false
+        return runCatching { (Json.parse(trimmed) as? Map<*, *>)?.get("use_encryption") == true }.getOrDefault(false)
+    }
+
     fun isElectrumEncrypted(trimmed: String): Boolean = trimmed.startsWith("QklFMQ")
 
     fun isElectrumPlaintext(trimmed: String): Boolean =
@@ -151,9 +158,11 @@ object ElectrumWalletParser {
                 val encXpub = ks["xpub"]?.toString()
                 val rawKey = encXprv ?: encXpub
                     ?: throw CorruptedElectrumWalletException("Keystore $name has neither xprv nor xpub")
-                val key = if (useEncryption) pwDecode(rawKey, password) else rawKey
+                val key = if (useEncryption && encXprv != null) pwDecode(rawKey, password) else rawKey
                 if (key.startsWith("zprv") || key.startsWith("zpub") ||
-                    key.startsWith("vprv") || key.startsWith("vpub")
+                    key.startsWith("vprv") || key.startsWith("vpub") ||
+                    key.startsWith("Zprv") || key.startsWith("Zpub") ||
+                    key.startsWith("Vprv") || key.startsWith("Vpub")
                 ) {
                     segwit = true
                 }
@@ -216,14 +225,14 @@ object ElectrumWalletParser {
             if (useEncryption) {
                 xprv = pwDecode(xprv, password)
             }
-            return ElectrumWalletContent.MasterKey(xprv, ElectrumSeedType.Segwit)
+            return ElectrumWalletContent.MasterKey(normalizeExtKey(xprv), ElectrumSeedType.Segwit)
         }
 
         throw CorruptedElectrumWalletException("Keystore has neither seed nor xprv")
     }
 
     fun pwDecode(dataBase64: String, password: String): String {
-        if (password.isEmpty()) return dataBase64
+        if (password.isEmpty()) throw InvalidElectrumPasswordException("Empty password")
         val data = Base64.getDecoder().decode(dataBase64)
         if (data.size < 16) throw InvalidElectrumPasswordException("Encrypted data too short")
         val iv = data.copyOfRange(0, 16)
@@ -240,7 +249,7 @@ object ElectrumWalletParser {
     }
 
     fun pwDecodeWithMac(dataBase64: String, password: String): String {
-        if (password.isEmpty()) return dataBase64
+        if (password.isEmpty()) throw InvalidElectrumPasswordException("Empty password")
         val data = Base64.getDecoder().decode(dataBase64)
         if (data.size < 21) throw InvalidElectrumPasswordException("Encrypted data too short for MAC format")
         val version = data[0].toInt()
@@ -384,20 +393,36 @@ private fun normalizeDerivation(raw: String?): String {
     }
 }
 
+private data class Slip132VersionMap(val source: Int, val target: Int)
+
+private val SLIP132_VERSION_MAP = mapOf(
+    "zprv" to Slip132VersionMap(0x04B2430C, 0x0488ADE4),
+    "zpub" to Slip132VersionMap(0x04B24746, 0x0488B21E),
+    "vprv" to Slip132VersionMap(0x045F18BC, 0x04358394),
+    "vpub" to Slip132VersionMap(0x045F1CF6, 0x043587CF),
+    "Zprv" to Slip132VersionMap(0x02AA7A99, 0x0488ADE4),
+    "Zpub" to Slip132VersionMap(0x02AA7ED3, 0x0488B21E),
+    "Vprv" to Slip132VersionMap(0x02575048, 0x04358394),
+    "Vpub" to Slip132VersionMap(0x02575483, 0x043587CF),
+    "yprv" to Slip132VersionMap(0x049D7878, 0x0488ADE4),
+    "ypub" to Slip132VersionMap(0x049D7CB2, 0x0488B21E),
+    "uprv" to Slip132VersionMap(0x044A4E28, 0x04358394),
+    "upub" to Slip132VersionMap(0x044A5262, 0x043587CF),
+    "Yprv" to Slip132VersionMap(0x0295B005, 0x0488ADE4),
+    "Ypub" to Slip132VersionMap(0x0295B43F, 0x0488B21E),
+    "Uprv" to Slip132VersionMap(0x024285B5, 0x04358394),
+    "Upub" to Slip132VersionMap(0x024289EF, 0x043587CF),
+)
+
 /**
- * SLIP-132 headers mark the script type (zprv/zpub = p2wsh, vprv/vpub =
- * their testnet twins). The node's descriptor parser only accepts the
- * standard versions, so the four version bytes are rewritten while the
- * key material stays identical.
+ * SLIP-132 headers mark the script type (zprv/zpub/Zprv/Zpub, yprv/ypub/Yprv/Ypub,
+ * and their testnet twins). The node's descriptor parser only accepts the standard
+ * versions, so the four version bytes are rewritten while the key material stays identical.
  */
 private fun normalizeExtKey(key: String): String {
-    val (target, source) = when {
-        key.startsWith("zprv") -> 0x0488ADE4 to 0x04B2430C
-        key.startsWith("zpub") -> 0x0488B21E to 0x04B24746
-        key.startsWith("vprv") -> 0x04358394 to 0x045F18BC
-        key.startsWith("vpub") -> 0x043587CF to 0x045F1CF6
-        else -> return key
-    }
+    val mapping = SLIP132_VERSION_MAP[key.take(4)] ?: return key
+    val target = mapping.target
+    val source = mapping.source
     val payload = Base58.decodeChecked(key) ?: return key
     if (payload.size < 4) return key
     val current = ((payload[0].toInt() and 0xff) shl 24) or

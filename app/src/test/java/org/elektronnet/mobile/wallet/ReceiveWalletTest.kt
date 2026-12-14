@@ -94,4 +94,29 @@ class ReceiveWalletTest {
         assertEquals(expectedAddress, address)
         assertEquals(expectedAddress, store.current)
     }
+
+    @Test
+    fun generatesNewAddressForHdWalletWhenRpcFailsDuringScan() {
+        val store = MemoryAddressStore()
+        store.current = "be1qoldhdaddress000000000000000000000000"
+
+        val rpc = MockWalletRpc { method, _ ->
+            when (method) {
+                "getwalletinfo" -> mapOf("avoid_reuse" to true)
+                "getreceivedbyaddress" -> throw RpcException(-4, "Wallet is currently rescanning")
+                "listdescriptors" -> mapOf(
+                    "descriptors" to listOf(
+                        mapOf("desc" to "wpkh(xpub6BosfCnifzxcFwrSzQiqu2DBVTshkCXacvNsWGYJVVhhawA7d4R5WSWGFNbi8Aw6ZRc1brxMyWMzG3DSSSSoekkudhUd9yLb6qx39T9nMdj/84h/1370h/0h/0/*)#chk"),
+                    ),
+                )
+                "getnewaddress" -> "be1qfreshhdaddress0000000000000000000000"
+                else -> null
+            }
+        }
+        val wallet = ReceiveWallet(rpc, store, "elektron")
+        val address = wallet.currentAddress()
+
+        assertEquals("be1qfreshhdaddress0000000000000000000000", address)
+        assertEquals("be1qfreshhdaddress0000000000000000000000", store.current)
+    }
 }

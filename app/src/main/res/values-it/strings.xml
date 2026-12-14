@@ -37,6 +37,7 @@
     <string name="note_problem_unknown">Il nodo si è fermato in modo imprevisto.</string>
     <string name="note_problem_chainstate">I dati della catena del nodo non possono essere ripristinati da soli. Usa Reimposta i dati della catena nella scheda Nodo.</string>
     <string name="send_needs_sync">Per inviare serve un nodo sincronizzato. Apri la scheda Nodo per vedere l\'avanzamento.</string>
+    <string name="send_offline_note">Nessuna rete. Puoi comunque preparare un pagamento: viene creato come file di pagamento (PSBT), firmato con questo portafoglio se vuoi, e inviato più tardi. Le monete mostrate sono lo stato dell\'ultima sincronizzazione e potrebbero essere state spese altrove nel frattempo.</string>
     <string name="history_empty">Ancora nessun pagamento. Tocca Ricevi per ottenere il tuo primo indirizzo.</string>
     <string name="history_limit">I pagamenti più vecchi di circa 137 giorni non sono conservati sulla rete.</string>
     <string name="node_title_up_to_date">Il tuo nodo è aggiornato.</string>

@@ -83,4 +83,29 @@ class ElectrumWalletParserTest {
         val expectedX = BigInteger("c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5", 16)
         assertEquals(expectedX, twoG.x)
     }
+
+    @Test
+    fun pwDecodeRejectsEmptyPassword() {
+        try {
+            ElectrumWalletParser.pwDecode("c29tZV9jaXBoZXJ0ZXh0", "")
+            fail("Expected InvalidElectrumPasswordException for pwDecode with empty password")
+        } catch (_: InvalidElectrumPasswordException) {
+            // expected
+        }
+        try {
+            ElectrumWalletParser.pwDecodeWithMac("c29tZV9jaXBoZXJ0ZXh0MTIzNA==", "")
+            fail("Expected InvalidElectrumPasswordException for pwDecodeWithMac with empty password")
+        } catch (_: InvalidElectrumPasswordException) {
+            // expected
+        }
+    }
+
+    @Test
+    fun requiresPassphraseDetectsPlaintextUseEncryptionTrue() {
+        val jsonEncrypted = """{"wallet_type":"standard","use_encryption":true,"keystore":{"seed":"c29tZV9jaXBoZXJ0ZXh0"}}"""
+        val jsonPlain = """{"wallet_type":"standard","use_encryption":false,"keystore":{"seed":"abandon about"}}"""
+        assertTrue(ElectrumWalletParser.requiresPassphrase(BIE1_DETERMINISTIC))
+        assertTrue(ElectrumWalletParser.requiresPassphrase(jsonEncrypted))
+        assertFalse(ElectrumWalletParser.requiresPassphrase(jsonPlain))
+    }
 }

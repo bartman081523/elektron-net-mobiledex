@@ -103,7 +103,7 @@ fun WalletScreen(
             Button(onClick = onReceive, modifier = Modifier.weight(1f)) {
                 Text("${stringResource(R.string.action_receive)} ${NodeHost.activeCoinTicker}")
             }
-            OutlinedButton(onClick = onSend, enabled = model.canSend, modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = onSend, enabled = model.canSend || model.canPrepare, modifier = Modifier.weight(1f)) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                 Text("${stringResource(R.string.action_send)} ${NodeHost.activeCoinTicker}", modifier = Modifier.padding(start = 8.dp))
             }
@@ -111,7 +111,7 @@ fun WalletScreen(
         androidx.compose.material3.TextButton(onClick = onOpenTools) { Text(stringResource(R.string.tools_open)) }
         if (!model.canSend) {
             Text(
-                stringResource(R.string.send_needs_sync),
+                stringResource(if (model.canPrepare) R.string.send_offline_note else R.string.send_needs_sync),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -49,6 +49,16 @@ class UiModelTest {
     }
 
     @Test
+    fun aPaymentFileCanBePreparedWhileThePolicyPausesTheNetwork() {
+        assertTrue(HomeUiModel.from(Headline.Paused(setOf(PolicyReason.NoNetwork))).canPrepare)
+        assertTrue(HomeUiModel.from(Headline.Paused(setOf(PolicyReason.UserPaused))).canPrepare)
+        assertFalse(HomeUiModel.from(Headline.Syncing(1, 2, 0.5, 3)).canPrepare)
+        assertFalse(HomeUiModel.from(Headline.Starting).canPrepare)
+        assertFalse(HomeUiModel.from(null).canPrepare)
+        assertFalse(HomeUiModel.from(Headline.Synchronized(10, 3)).canPrepare)
+    }
+
+    @Test
     fun percentIsClampedBelowOneHundredWhileSyncing() {
         assertEquals(0, HomeUiModel.percent(0.000002))
         assertEquals(62, HomeUiModel.percent(0.62))

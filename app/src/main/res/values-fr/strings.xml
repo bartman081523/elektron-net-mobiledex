@@ -37,6 +37,7 @@
     <string name="note_problem_unknown">Votre nœud s\'est arrêté de façon inattendue.</string>
     <string name="note_problem_chainstate">Les données de chaîne de votre nœud ne peuvent pas être récupérées seules. Utilisez Réinitialiser les données de chaîne dans l\'onglet Nœud.</string>
     <string name="send_needs_sync">L\'envoi nécessite un nœud synchronisé. Ouvrez l\'onglet Nœud pour voir la progression.</string>
+    <string name="send_offline_note">Pas de réseau. Vous pouvez quand même préparer un paiement : il est créé sous forme de fichier de paiement (PSBT), signé avec ce portefeuille si vous le souhaitez, et envoyé plus tard. Les pièces affichées correspondent à la dernière synchronisation et ont pu être dépensées ailleurs depuis.</string>
     <string name="history_empty">Aucun paiement pour l\'instant. Touchez Recevoir pour obtenir votre première adresse.</string>
     <string name="history_limit">Les paiements de plus d\'environ 137 jours ne sont pas conservés sur le réseau.</string>
     <string name="node_title_up_to_date">Votre nœud est à jour.</string>

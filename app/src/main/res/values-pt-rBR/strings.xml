@@ -37,6 +37,7 @@
     <string name="note_problem_unknown">Seu nó parou inesperadamente.</string>
     <string name="note_problem_chainstate">Os dados da cadeia do seu nó não podem ser recuperados sozinhos. Use Redefinir dados da cadeia na aba Nó.</string>
     <string name="send_needs_sync">Para enviar, o nó precisa estar sincronizado. Abra a aba Nó para ver o progresso.</string>
+    <string name="send_offline_note">Sem rede. Você ainda pode preparar um pagamento: ele é criado como arquivo de pagamento (PSBT), assinado com esta carteira se quiser, e enviado depois. As moedas mostradas são o estado da última sincronização e podem ter sido gastas em outro lugar desde então.</string>
     <string name="history_empty">Nenhum pagamento ainda. Toque em Receber para obter seu primeiro endereço.</string>
     <string name="history_limit">Pagamentos com mais de cerca de 137 dias não ficam armazenados na rede.</string>
     <string name="node_title_up_to_date">Seu nó está atualizado.</string>

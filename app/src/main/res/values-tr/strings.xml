@@ -37,6 +37,7 @@
     <string name="note_problem_unknown">Düğümünüz beklenmedik şekilde durdu.</string>
     <string name="note_problem_chainstate">Düğümünüzün zincir verileri kendiliğinden kurtarılamıyor. Düğüm sekmesinde Zincir verilerini sıfırla seçeneğini kullanın.</string>
     <string name="send_needs_sync">Göndermek için senkronize bir düğüm gerekir. İlerlemeyi görmek için Düğüm sekmesini açın.</string>
+    <string name="send_offline_note">Ağ yok. Yine de bir ödeme hazırlayabilirsiniz: ödeme dosyası (PSBT) olarak oluşturulur, isterseniz bu cüzdanla imzalanır ve daha sonra gönderilir. Gösterilen coinler son senkronizasyonun durumudur ve o zamandan beri başka yerde harcanmış olabilir.</string>
     <string name="history_empty">Henüz ödeme yok. İlk adresinizi almak için Al\'a dokunun.</string>
     <string name="history_limit">Yaklaşık 137 günden eski ödemeler ağda saklanmaz.</string>
     <string name="node_title_up_to_date">Düğümünüz güncel.</string>

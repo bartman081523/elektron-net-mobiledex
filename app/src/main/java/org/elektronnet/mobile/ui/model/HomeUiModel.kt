@@ -18,6 +18,8 @@ data class HomeUiModel(
     val chip: NodeChip,
     val syncNote: SyncNote?,
     val canSend: Boolean,
+    // without a network the node still holds the wallet, so a payment file can be prepared and signed
+    val canPrepare: Boolean = false,
 ) {
     companion object {
         fun from(headline: Headline?): HomeUiModel = when (headline) {
@@ -27,7 +29,7 @@ data class HomeUiModel(
             is Headline.Paused -> {
                 val reason = headline.reasons.firstOrNull()
                 val chip = if (reason == PolicyReason.NoNetwork) NodeChip.Offline else NodeChip.Paused
-                HomeUiModel(chip, SyncNote.Paused(reason), false)
+                HomeUiModel(chip, SyncNote.Paused(reason), false, canPrepare = true)
             }
             is Headline.Syncing -> HomeUiModel(NodeChip.Syncing, SyncNote.CatchingUp(percent(headline.progress)), false)
             is Headline.Synchronized -> HomeUiModel(NodeChip.Synced, null, true)

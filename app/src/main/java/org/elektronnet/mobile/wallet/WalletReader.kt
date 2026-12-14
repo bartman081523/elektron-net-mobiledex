@@ -2,7 +2,15 @@ package org.elektronnet.mobile.wallet
 
 import java.math.BigDecimal
 
-data class Balances(val trustedLep: Long, val pendingLep: Long, val immatureLep: Long, val usedLep: Long = 0L)
+data class Balances(val trustedLep: Long, val pendingLep: Long, val immatureLep: Long, val usedLep: Long = 0L) {
+    // The node counts a mining reward that is still immature as "used" when it went to an address that was used before.
+    // Whoever mines to one address has all rewards there, so immature coins would show as available. immatureRewardsLep is the
+    // sum of the immature rewards of the transaction list, the part the node did not report as immature is moved back.
+    fun withImmatureRewards(immatureRewardsLep: Long): Balances {
+        val hidden = (immatureRewardsLep - immatureLep).coerceIn(0L, usedLep)
+        return if (hidden == 0L) this else copy(immatureLep = immatureLep + hidden, usedLep = usedLep - hidden)
+    }
+}
 
 enum class TxKind { Received, Sent, Moved, Mined }
 
@@ -47,7 +55,14 @@ class WalletReader(private val rpc: WalletRpc, private val walletName: String = 
 
     fun balances(): Balances {
         val mine = (rpc.call("getbalances", emptyList<Any?>(), walletName) as Map<*, *>)["mine"] as Map<*, *>
-        return Balances(lep(mine["trusted"]), lep(mine["untrusted_pending"]), lep(mine["immature"]), lep(mine["used"]))
+        val balances = Balances(lep(mine["trusted"]), lep(mine["untrusted_pending"]), lep(mine["immature"]), lep(mine["used"]))
+        if (balances.usedLep == 0L) return balances
+        return balances.withImmatureRewards(immatureRewards())
+    }
+
+    private fun immatureRewards(): Long {
+        val entries = rpc.call("listtransactions", listOf("*", ENTRY_WINDOW, 0), walletName) as List<*>
+        return entries.map { it as Map<*, *> }.filter { it["category"] == "immature" }.sumOf { lep(it["amount"]) }
     }
 
     fun transactions(limit: Int = DEFAULT_LIMIT): List<TxItem> {

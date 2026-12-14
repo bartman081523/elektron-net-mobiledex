@@ -37,6 +37,7 @@
     <string name="note_problem_unknown">Deine Node wurde unerwartet beendet.</string>
     <string name="note_problem_chainstate">Die Chain-Daten deiner Node lassen sich nicht selbst wiederherstellen. Nutze Chain-Daten zurücksetzen im Tab Node.</string>
     <string name="send_needs_sync">Zum Senden muss die Node synchron sein. Öffne den Tab Node, um den Fortschritt zu sehen.</string>
+    <string name="send_offline_note">Kein Netz. Du kannst trotzdem eine Zahlung vorbereiten: Sie wird als Zahlungsdatei (PSBT) erstellt, auf Wunsch mit dieser Wallet signiert und später gesendet. Die gezeigten Coins sind der Stand der letzten Synchronisation und können seitdem woanders ausgegeben worden sein.</string>
     <string name="history_empty">Noch keine Zahlungen. Tippe auf Empfangen, um deine erste Adresse zu erhalten.</string>
     <string name="history_limit">Zahlungen, die älter als etwa 137 Tage sind, werden im Netzwerk nicht gespeichert.</string>
     <string name="node_title_up_to_date">Deine Node ist synchron.</string>
@@ -248,7 +249,7 @@
     <string name="settings_kdf_autostart_hint">An: Die Engine startet mit der App, verbindet sich mit dem DEX-Netz und aktiviert alle Coins (Elektron-, Bitcoin- und Ethereum-Testnetz). Das dauert ein paar Sekunden und bleibt an, bis du sie stoppst. Aus: Du startest sie selbst auf der Tausch-Seite.</string>
     <string name="settings_security">Sicherheit</string>
     <string name="settings_biometric">App sperren</string>
-    <string name="settings_biometric_hint">Beim Öffnen Fingerabdruck, Gesicht oder Sperre abfragen. Senden braucht weiter die Passphrase.</string>
+    <string name="settings_biometric_hint">Beim Öffnen Fingerabdruck oder Gesicht abfragen. Eine Bildschirmsperre wird nur auf Geräten ohne Sensor verwendet. Senden braucht weiter die Passphrase.</string>
     <string name="lock_title">Elektron ist gesperrt</string>
     <string name="lock_unlock">Entsperren</string>
     <string name="lock_prompt">Elektron entsperren</string>

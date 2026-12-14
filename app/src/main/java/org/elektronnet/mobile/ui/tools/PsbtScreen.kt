@@ -52,6 +52,7 @@ fun PsbtScreen(walletLabels: Map<String, String>, onBack: () -> Unit, initial: S
     var other by remember { mutableStateOf("") }
     var view by remember { mutableStateOf<PsbtView?>(null) }
     var error by remember { mutableStateOf<Int?>(null) }
+    var errorDetail by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var passphrase by remember { mutableStateOf("") }
     var signWith by remember { mutableStateOf<String?>(null) }
@@ -63,11 +64,12 @@ fun PsbtScreen(walletLabels: Map<String, String>, onBack: () -> Unit, initial: S
     fun run(block: () -> PsbtView?) {
         busy = true
         error = null
+        errorDetail = ""
         scope.launch {
             val result = withContext(Dispatchers.IO) { runCatching(block) }
             busy = false
             result.onSuccess { if (it != null) { view = it; text = it.psbt } }
-            result.onFailure { error = psbtErrorText((it as? SendException)?.failure ?: SendFailure.Unknown) }
+            result.onFailure { error = psbtErrorText((it as? SendException)?.failure ?: SendFailure.Unknown); errorDetail = failureDetail(it) }
         }
     }
 
@@ -106,7 +108,10 @@ fun PsbtScreen(walletLabels: Map<String, String>, onBack: () -> Unit, initial: S
             Button(onClick = { inspect() }, enabled = text.isNotBlank() && !busy) { Text(stringResource(R.string.psbt_check)) }
         }
         if (busy) CircularProgressIndicator()
-        error?.let { ErrorText(stringResource(it)) }
+        error?.let {
+            ErrorText(stringResource(it))
+            if (errorDetail.isNotBlank()) Text(errorDetail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         txid?.let {
             Text(stringResource(R.string.psbt_sent), style = MaterialTheme.typography.titleMedium)
             Text(it, fontFamily = ElektronMono)
@@ -147,7 +152,7 @@ fun PsbtScreen(walletLabels: Map<String, String>, onBack: () -> Unit, initial: S
             }
             if (v.status != PsbtStatus.NeedsSignatures) {
                 Button(
-                    onClick = { if (v.warnings.contains(PsbtWarning.HighFee)) confirmBroadcast = true else broadcast(scope, v.psbt, { busy = it }, { txid = it }, { error = it }) },
+                    onClick = { if (v.warnings.contains(PsbtWarning.HighFee)) confirmBroadcast = true else broadcast(scope, v.psbt, { busy = it }, { txid = it }, { e, d -> error = e; errorDetail = d }) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !busy,
                 ) { Text(stringResource(R.string.psbt_broadcast)) }
@@ -202,7 +207,7 @@ fun PsbtScreen(walletLabels: Map<String, String>, onBack: () -> Unit, initial: S
             confirmButton = {
                 TextButton(onClick = {
                     confirmBroadcast = false
-                    broadcast(scope, view?.psbt.orEmpty(), { busy = it }, { txid = it }, { error = it })
+                    broadcast(scope, view?.psbt.orEmpty(), { busy = it }, { txid = it }, { e, d -> error = e; errorDetail = d })
                 }) { Text(stringResource(R.string.psbt_broadcast)) }
             },
             dismissButton = { TextButton(onClick = { confirmBroadcast = false }) { Text(stringResource(R.string.action_back)) } },
@@ -215,7 +220,7 @@ private fun broadcast(
     psbt: String,
     busy: (Boolean) -> Unit,
     done: (String) -> Unit,
-    failed: (Int) -> Unit,
+    failed: (Int, String) -> Unit,
 ) {
     busy(true)
     scope.launch {
@@ -230,7 +235,7 @@ private fun broadcast(
         }
         busy(false)
         result.onSuccess(done)
-        result.onFailure { failed(psbtErrorText((it as? SendException)?.failure ?: SendFailure.Unknown)) }
+        result.onFailure { failed(psbtErrorText((it as? SendException)?.failure ?: SendFailure.Unknown), failureDetail(it)) }
     }
 }
 
@@ -273,6 +278,8 @@ private fun PsbtDetails(v: PsbtView, labels: Map<String, String>) {
         Text(stringResource(R.string.tx_fee) + ": " + Amount.display(it) + " " + Amount.unitSymbol() + (v.feeRate?.let { r -> "  (" + stringResource(R.string.send_fee_rate, r.toPlainString()) + ")" } ?: ""))
     }
 }
+
+private fun failureDetail(t: Throwable): String = if ((t as? SendException)?.failure in listOf(null, SendFailure.Unknown)) t.message.orEmpty() else ""
 
 private fun psbtErrorText(failure: SendFailure): Int = when (failure) {
     SendFailure.InvalidPsbt -> R.string.psbt_err_invalid

@@ -37,6 +37,7 @@
     <string name="note_problem_unknown">Tu nodo se detuvo de forma inesperada.</string>
     <string name="note_problem_chainstate">Los datos de la cadena de tu nodo no se pueden recuperar solos. Usa Restablecer datos de la cadena en la pestaña Nodo.</string>
     <string name="send_needs_sync">Para enviar se necesita un nodo sincronizado. Abre la pestaña Nodo para ver el progreso.</string>
+    <string name="send_offline_note">Sin red. Aun así puedes preparar un pago: se crea como archivo de pago (PSBT), firmado con esta cartera si quieres, y se envía más tarde. Las monedas mostradas son las de la última sincronización y pueden haberse gastado en otro sitio desde entonces.</string>
     <string name="history_empty">Aún no hay pagos. Toca Recibir para obtener tu primera dirección.</string>
     <string name="history_limit">Los pagos con más de unos 137 días de antigüedad no se almacenan en la red.</string>
     <string name="node_title_up_to_date">Tu nodo está al día.</string>

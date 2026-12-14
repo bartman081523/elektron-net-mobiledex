@@ -174,5 +174,30 @@ class WalletReaderTest {
         assertEquals(TxStatus.Confirming, tx.status)
         assertEquals(6, tx.confirmationsNeeded)
     }
+
+    @Test
+    fun immatureRewardsOnAReusedAddressAreNotAvailable() {
+        // 280 rewards of 5 on one address: the node reports 1,400 as used and nothing as immature, 100 of them are immature
+        val reported = Balances(trustedLep = 0, pendingLep = 0, immatureLep = 0, usedLep = 1_400L * 100_000_000)
+        val fixed = reported.withImmatureRewards(500L * 100_000_000)
+        assertEquals(500L * 100_000_000, fixed.immatureLep)
+        assertEquals(900L * 100_000_000, fixed.usedLep)
+    }
+
+    @Test
+    fun theNodeFigureWinsWhenItAlreadyKnowsTheImmatureRewards() {
+        val reported = Balances(trustedLep = 100, pendingLep = 0, immatureLep = 500, usedLep = 900)
+        assertEquals(reported, reported.withImmatureRewards(500))
+        assertEquals(reported, reported.withImmatureRewards(0))
+        assertEquals(reported, reported.copy(usedLep = 0).withImmatureRewards(9_000).copy(usedLep = 900, immatureLep = 500))
+    }
+
+    @Test
+    fun noMoreIsMovedThanTheUsedFigureHolds() {
+        val reported = Balances(trustedLep = 0, pendingLep = 0, immatureLep = 0, usedLep = 300)
+        val fixed = reported.withImmatureRewards(1_000)
+        assertEquals(300, fixed.immatureLep)
+        assertEquals(0, fixed.usedLep)
+    }
 }
 

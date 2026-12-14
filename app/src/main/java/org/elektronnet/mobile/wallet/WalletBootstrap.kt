@@ -66,7 +66,7 @@ class WalletBootstrap(
                 val info = rpc.call("getdescriptorinfo", listOf(spec.descriptor), null) as Map<*, *>
                 linkedMapOf<String, Any?>(
                     "desc" to spec.descriptor + "#" + info["checksum"],
-                    "timestamp" to 0,
+                    "timestamp" to "now",
                 )
             }
             val results = rpc.call("importdescriptors", listOf(requests), walletName) as List<*>
@@ -177,7 +177,8 @@ class WalletBootstrap(
     private fun run(mnemonic: List<String>, passphrase: String, recover: Boolean, seedPassphrase: String = ""): BootstrapResult {
         val isBip39 = bip39.validate(mnemonic)
         val electrumType = if (!isBip39) ElectrumSeed.seedType(mnemonic) else null
-        if (!isBip39 && electrumType == null) return BootstrapResult.Failed(BootstrapFailure.InvalidPhrase, "")
+        val supportedElectrum = electrumType == ElectrumSeedType.Standard || electrumType == ElectrumSeedType.Segwit
+        if (!isBip39 && !supportedElectrum) return BootstrapResult.Failed(BootstrapFailure.InvalidPhrase, "")
         if (!PassphraseCheck.acceptable(passphrase)) return BootstrapResult.Failed(BootstrapFailure.WeakPassphrase, "")
         var created = false
         var unlocked = false

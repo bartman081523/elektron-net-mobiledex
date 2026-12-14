@@ -37,6 +37,7 @@
     <string name="note_problem_unknown">توقفت عقدتك بشكل غير متوقع.</string>
     <string name="note_problem_chainstate">لا يمكن استرداد بيانات السلسلة في عقدتك تلقائيا. استخدم إعادة ضبط بيانات السلسلة في تبويب العقدة.</string>
     <string name="send_needs_sync">الإرسال يحتاج إلى عقدة متزامنة. افتح تبويب العقدة لمتابعة التقدم.</string>
+    <string name="send_offline_note">لا توجد شبكة. يمكنك مع ذلك تجهيز دفعة: تُنشأ كملف دفع (PSBT) وتُوقَّع بهذه المحفظة إن شئت وتُرسل لاحقا. العملات المعروضة هي حالة آخر مزامنة وقد تكون أُنفقت في مكان آخر منذ ذلك الحين.</string>
     <string name="history_empty">لا توجد دفعات بعد. اضغط استلام للحصول على أول عنوان لك.</string>
     <string name="history_limit">الدفعات الأقدم من نحو 137 يومًا غير مخزنة على الشبكة.</string>
     <string name="node_title_up_to_date">عقدتك محدثة.</string>

@@ -51,7 +51,7 @@ class WalletRestore(
     }
 
     private fun restoreElectrum(file: File, raw: String, walletName: String, passphrase: String?): RestoreResult {
-        if (ElectrumWalletParser.isElectrumEncrypted(raw) && passphrase == null) {
+        if (ElectrumWalletParser.requiresPassphrase(raw) && passphrase == null) {
             return RestoreResult.NeedsPassphrase(file, walletName)
         }
         val content = try {
@@ -62,9 +62,16 @@ class WalletRestore(
             return RestoreResult.Failed(RestoreFailure.InvalidFile, e.message ?: "")
         }
 
+        if (content is ElectrumWalletContent.Seed &&
+            (content.type == ElectrumSeedType.TwoFactor || content.type == ElectrumSeedType.TwoFactorSegwit)
+        ) {
+            return RestoreResult.Failed(RestoreFailure.InvalidFile, "Electrum 2FA seeds are not supported")
+        }
+
         var created = false
+        var unlocked = false
+        val isEncrypted = !passphrase.isNullOrEmpty() && PassphraseCheck.acceptable(passphrase)
         try {
-            val isEncrypted = !passphrase.isNullOrEmpty()
             val createParams = linkedMapOf<String, Any?>(
                 "wallet_name" to walletName,
                 "blank" to true,
@@ -80,6 +87,7 @@ class WalletRestore(
 
             if (isEncrypted) {
                 rpc.call("walletpassphrase", listOf(passphrase, 300), walletName)
+                unlocked = true
             }
 
             val specs = when (content) {
@@ -117,7 +125,7 @@ class WalletRestore(
                 }
                 val request = linkedMapOf<String, Any?>(
                     "desc" to descriptorWithChecksum,
-                    "timestamp" to 0,
+                    "timestamp" to "now",
                 )
                 if (info["isrange"] == true) {
                     request["range"] = listOf(0, WalletBootstrap.RECOVERY_LOOKAHEAD)
@@ -143,7 +151,10 @@ class WalletRestore(
             return RestoreResult.Restored(walletName, isEncrypted)
         } catch (e: Exception) {
             if (created) WalletRemover(rpc, removeWalletFiles).unloadAndDelete(walletName)
+            unlocked = false
             return RestoreResult.Failed(RestoreFailure.InvalidFile, e.message ?: "")
+        } finally {
+            if (unlocked) WalletLock.lock(rpc, walletName, passphrase.orEmpty())
         }
     }
 

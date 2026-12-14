@@ -37,6 +37,7 @@
     <string name="note_problem_unknown">ノードが予期せず停止しました。</string>
     <string name="note_problem_chainstate">ノードのチェーンデータは自動では復旧できません。ノードタブのチェーンデータをリセットを使ってください。</string>
     <string name="send_needs_sync">送金には同期済みのノードが必要です。進捗はノードタブで確認できます。</string>
+    <string name="send_offline_note">ネットワークがありません。それでも支払いを準備できます。支払いファイル（PSBT）として作成され、必要ならこのウォレットで署名され、後で送信されます。表示されているコインは最後の同期時点のもので、その後に別の場所で使われている可能性があります。</string>
     <string name="history_empty">まだ支払いはありません。「受け取る」をタップして最初のアドレスを取得しましょう。</string>
     <string name="history_limit">約137日より古い支払いはネットワーク上に保存されていません。</string>
     <string name="node_title_up_to_date">ノードは最新です。</string>

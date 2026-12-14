@@ -37,6 +37,7 @@
     <string name="note_problem_unknown">Node Anda berhenti secara tak terduga.</string>
     <string name="note_problem_chainstate">Data rantai node Anda tidak dapat dipulihkan sendiri. Gunakan Reset data rantai di tab Node.</string>
     <string name="send_needs_sync">Pengiriman membutuhkan node yang tersinkron. Buka tab Node untuk melihat progresnya.</string>
+    <string name="send_offline_note">Tidak ada jaringan. Anda tetap dapat menyiapkan pembayaran: dibuat sebagai file pembayaran (PSBT), ditandatangani dengan dompet ini jika Anda mau, dan dikirim nanti. Koin yang ditampilkan adalah keadaan sinkronisasi terakhir dan mungkin sudah dibelanjakan di tempat lain.</string>
     <string name="history_empty">Belum ada pembayaran. Ketuk Terima untuk mendapatkan alamat pertama Anda.</string>
     <string name="history_limit">Pembayaran yang lebih lama dari sekitar 137 hari tidak disimpan di jaringan.</string>
     <string name="node_title_up_to_date">Node Anda sudah terbaru.</string>

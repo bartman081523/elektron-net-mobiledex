@@ -37,6 +37,7 @@
     <string name="note_problem_unknown">Your node stopped unexpectedly.</string>
     <string name="note_problem_chainstate">The chain data of your node cannot be recovered on its own. Use Reset chain data on the Node tab.</string>
     <string name="send_needs_sync">Sending needs a synchronized node. Open the Node tab to see the progress.</string>
+    <string name="send_offline_note">No network. You can still prepare a payment: it is created as a payment file (PSBT), signed with this wallet if you want, and sent later. The coins shown are the state of the last synchronization and may have been spent elsewhere since.</string>
     <string name="history_empty">No payments yet. Tap Receive to get your first address.</string>
     <string name="history_limit">Payments older than about 137 days are not stored on the network.</string>
     <string name="node_title_up_to_date">Your node is synced.</string>
@@ -248,7 +249,7 @@
     <string name="settings_kdf_autostart_hint">On: the engine comes up with the app, joins the DEX network and activates every coin (Electron, Bitcoin and Ethereum testnets). It needs a few seconds and stays off until you stop it. Off: you start it yourself on the Swap page.</string>
     <string name="settings_security">Security</string>
     <string name="settings_biometric">Lock the app</string>
-    <string name="settings_biometric_hint">Ask for fingerprint, face or screen lock on open. Sending still needs your passphrase.</string>
+    <string name="settings_biometric_hint">Ask for your fingerprint or face on open. A screen lock is only used on phones without a sensor. Sending still needs your passphrase.</string>
     <string name="lock_title">Elektron is locked</string>
     <string name="lock_unlock">Unlock</string>
     <string name="lock_prompt">Unlock Elektron</string>

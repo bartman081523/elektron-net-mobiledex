@@ -72,4 +72,25 @@ class ElectrumMultisigTest {
         assertTrue(specs[0].descriptor.startsWith("sh(sortedmulti(2,"))
         assertTrue(specs[0].legacy)
     }
+
+    private fun rewriteVersion(key: String, version: Int): String {
+        val payload = Base58.decodeChecked(key)!!.copyOf()
+        payload[0] = (version ushr 24).toByte()
+        payload[1] = (version ushr 16).toByte()
+        payload[2] = (version ushr 8).toByte()
+        payload[3] = version.toByte()
+        return Base58.encodeChecked(payload)
+    }
+
+    @Test
+    fun normalizesSlip132UppercaseZprvAndYprvHeaders() {
+        val upperZprv = xprv.map { rewriteVersion(it, 0x02AA7A99) } // Zprv
+        val segwitMultisig = ElectrumWalletParser.parse(wallet(upperZprv)) as ElectrumWalletContent.Multisig
+        assertTrue(segwitMultisig.segwit)
+        assertTrue(segwitMultisig.keys.all { it.extKey.startsWith("xprv") })
+
+        val lowerYprv = xprv.map { rewriteVersion(it, 0x049D7878) } // yprv
+        val normalized = ElectrumWalletParser.parse(wallet(lowerYprv)) as ElectrumWalletContent.Multisig
+        assertTrue(normalized.keys.all { it.extKey.startsWith("xprv") })
+    }
 }

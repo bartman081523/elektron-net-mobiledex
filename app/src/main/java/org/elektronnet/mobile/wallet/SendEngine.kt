@@ -60,11 +60,11 @@ class SendEngine(
     fun prepare(request: SendRequest): PreparedSend {
         AddressReuse.ensure(rpc, walletName)
         if (request.coins.isEmpty() && !request.max) {
-            for (group in reusedGroups(request.amountLep ?: 0L)) {
+            for (group in reusedGroups(request.amountLep ?: 0L, request.feeRate)) {
                 try {
                     return prepareWith(request.copy(coins = group))
                 } catch (e: SendException) {
-                    if (e.failure != SendFailure.InsufficientFunds) throw e
+                    // this try is only a preference, the normal selection below reports a real problem
                 }
             }
         }
@@ -84,14 +84,30 @@ class SendEngine(
         }
     }
 
-    private fun reusedGroups(amount: Long): List<List<Coin>> = runCatching {
+    // The coins of one reused address, as few as cover the amount and the fee. Whoever mines to one address has thousands
+    // of small coins there, spending all of them would make a payment far too large for the network.
+    private fun reusedGroups(amount: Long, feeRate: BigDecimal): List<List<Coin>> = runCatching {
         CoinControl(rpc, walletName).coins()
             .filter { it.reused && !it.frozen && it.confirmations > 0 && it.address != null }
             .groupBy { it.address }
             .values
-            .filter { group -> group.sumOf { it.amountLep } >= amount }
-            .sortedBy { group -> group.sumOf { it.amountLep } }
+            .mapNotNull { group -> enough(group, amount, feeRate) }
+            .sortedBy { chosen -> chosen.sumOf { it.amountLep } }
     }.getOrDefault(emptyList())
+
+    private fun enough(group: List<Coin>, amount: Long, feeRate: BigDecimal): List<Coin>? {
+        val chosen = ArrayList<Coin>()
+        var sum = 0L
+        for (coin in group.sortedByDescending { it.amountLep }) {
+            if (chosen.size >= MAX_GROUP_INPUTS) return null
+            chosen.add(coin)
+            sum += coin.amountLep
+            val vsize = ESTIMATE_OVERHEAD + ESTIMATE_INPUT * chosen.size + ESTIMATE_OUTPUT * 2
+            val fee = feeRate.multiply(BigDecimal(vsize)).setScale(0, RoundingMode.UP).toLong() + FEE_MARGIN
+            if (sum >= amount + fee) return chosen
+        }
+        return null
+    }
 
     private fun prepareWith(request: SendRequest): PreparedSend {
         when (val kind = addresses.classify(request.address)) {
@@ -267,6 +283,8 @@ class SendEngine(
         const val ESTIMATE_OVERHEAD = 11
         const val ESTIMATE_INPUT = 68
         const val ESTIMATE_OUTPUT = 31
+        const val MAX_GROUP_INPUTS = 100
+        const val FEE_MARGIN = 1_000L
         const val SEND_RATE_CAP = 3
         val RATE_TOLERANCE = BigDecimal("1.3")
     }
