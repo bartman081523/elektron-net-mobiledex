@@ -10,7 +10,7 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
 fi
 
 KDF_COMMIT="367e4dd4d77dd873ab2a5b9d38a998b36e9efe3c"
-KDF_SHA256="3be96442ff41a93664f26197d589ca48ed1643831ecd5eddba98c78d692939d1"
+KDF_SHA256="440cd57bf385a48ca2dbce0c274334201f83d1e7ccdcf087bcb24541590c9604"
 KDF_ARCHIVE="kdf-android-arm64-${KDF_COMMIT}.tar.gz"
 KDF_URL="https://github.com/bartman081523/elektron-net-mobiledex/releases/download/kdf-android/${KDF_ARCHIVE}"
 
