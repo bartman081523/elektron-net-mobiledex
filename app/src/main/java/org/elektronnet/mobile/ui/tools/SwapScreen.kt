@@ -126,6 +126,7 @@ fun SwapScreen(
     var missingWalletCandidates by remember { mutableStateOf(emptyList<String>()) }
     var missingWalletAmount by remember { mutableStateOf(java.math.BigDecimal.ZERO) }
     var claimNote by remember { mutableStateOf<String?>(null) }
+    var peerCount by remember { mutableStateOf<Int?>(null) }
 
     fun refreshData() {
         val client = kdf?.client ?: return
@@ -137,6 +138,7 @@ fun SwapScreen(
                 val rb = runCatching { client.myBalance(rel) }.getOrNull()
                 val ords = client.myOrders().makerOrders
                 val swaps = kdf.getRecentSwapsMerged(10)
+                val peers = client.connectedPeersCount()
                 val all = KdfConfig.coinsFor(ChainConfig.isTestnet, emptyList()).map { it.ticker }
                     .mapNotNull { ticker -> runCatching { ticker to client.myBalance(ticker) }.getOrNull() }
                     .toMap()
@@ -147,6 +149,7 @@ fun SwapScreen(
                     coinBalances = all
                     myOrders = ords
                     recentSwaps = swaps
+                    peerCount = peers
                 }
             }
         }
@@ -249,6 +252,14 @@ fun SwapScreen(
                 if (kdf?.state == KdfState.Running && kdf.versionInfo.isNotBlank()) {
                     Text(
                         kdf.versionInfo,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (kdf?.state == KdfState.Running && peerCount != null) {
+                    Text(
+                        stringResource(R.string.market_p2p_peers, peerCount!!),
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1072,7 +1083,8 @@ private fun ShareAddressDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    listOf("tBTC", "tELEK").forEach { c ->
+                    val dialogCoins = if (ChainConfig.isTestnet) listOf("tBTC", "tELEK") else listOf("BTC", "ELEK")
+                    dialogCoins.forEach { c ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { selectedCoin = c }) {
                             RadioButton(selected = selectedCoin == c, onClick = { selectedCoin = c })
                             Text(c)

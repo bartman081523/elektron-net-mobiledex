@@ -352,6 +352,27 @@ class KdfClient(
             .mapNotNull { (it as? Map<*, *>)?.get("ticker")?.toString() }
     }
 
+    /** Returns peerId -> multiaddrs from KDF's legacy `get_directly_connected_peers` RPC. */
+    fun connectedPeers(): Map<String, List<String>> =
+        parseConnectedPeers(call("get_directly_connected_peers", timeoutMs = 5_000))
+
+    fun connectedPeersCount(): Int? = runCatching {
+        val reply = call("get_directly_connected_peers", timeoutMs = 5_000)
+        if (reply.containsKey("error")) null else parseConnectedPeers(reply).size
+    }.getOrNull()
+
+    internal fun parseConnectedPeers(reply: Map<*, *>): Map<String, List<String>> {
+        if (reply.containsKey("error")) return emptyMap()
+        val container = (reply["result"] as? Map<*, *>) ?: reply
+        val out = linkedMapOf<String, List<String>>()
+        for ((k, v) in container) {
+            val peerId = k?.toString()?.takeIf { it.isNotBlank() } ?: continue
+            val addrs = (v as? List<*>) ?: continue
+            out[peerId] = addrs.mapNotNull { it?.toString() }
+        }
+        return out
+    }
+
     /** ERC20 tokens ride on an ETH RPC endpoint, the contract address selects the token. */
     fun enableErc20(coin: KdfConfig.KdfCoin, urls: List<String>): Map<*, *> {
         val params = linkedMapOf<String, Any?>(

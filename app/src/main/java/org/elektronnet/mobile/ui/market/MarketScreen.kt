@@ -81,10 +81,14 @@ fun MarketScreen(onOpenSwap: (prefillVolume: String?) -> Unit) {
     var myOrders by remember { mutableStateOf<List<MakerOrder>>(emptyList()) }
     var coinBalances by remember { mutableStateOf<Map<String, CoinBalance>>(emptyMap()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var peerCount by remember { mutableStateOf<Int?>(null) }
     var lastUpdate by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(kdf?.state, pairIndex) {
-        if (kdf?.state != KdfState.Running) return@LaunchedEffect
+        if (kdf?.state != KdfState.Running) {
+            peerCount = null
+            return@LaunchedEffect
+        }
         while (true) {
             val client = kdf.client
             scope.launch(Dispatchers.IO) {
@@ -94,10 +98,12 @@ fun MarketScreen(onOpenSwap: (prefillVolume: String?) -> Unit) {
                     val all = KdfConfig.coinsFor(ChainConfig.isTestnet, emptyList()).map { it.ticker }
                         .mapNotNull { ticker -> runCatching { ticker to client.myBalance(ticker) }.getOrNull() }
                         .toMap()
+                    val peers = client.connectedPeersCount()
                     withContext(Dispatchers.Main) {
                         book = ob
                         myOrders = orders
                         coinBalances = all
+                        peerCount = peers
                         error = null
                         lastUpdate++
                     }
@@ -154,12 +160,18 @@ fun MarketScreen(onOpenSwap: (prefillVolume: String?) -> Unit) {
                 }
                 if (kdf?.state !is KdfState.Running) {
                     TextButton(onClick = { onOpenSwap(null) }) { Text(stringResource(R.string.market_start_engine)) }
-                } else if (coinBalances.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.market_coins, coinBalances.size),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                } else {
+                    val summary = listOfNotNull(
+                        peerCount?.let { stringResource(R.string.market_p2p_peers, it) },
+                        coinBalances.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.market_coins, it.size) },
+                    ).joinToString(" · ")
+                    if (summary.isNotEmpty()) {
+                        Text(
+                            summary,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

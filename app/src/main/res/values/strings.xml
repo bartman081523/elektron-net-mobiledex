@@ -1068,4 +1068,5 @@
     <string name="settings_net_saved">Saved. The engine restarts with the new profile.</string>
     <string name="net_clearnet_title">Clearnet / LAN</string>
     <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
+    <string name="market_p2p_peers">%1$d P2P peers</string>
 </resources>

@@ -122,4 +122,38 @@ class KdfConfigTest {
         val coins = KdfConfig.coinsFor(false, emptyList())
         assertEquals(KdfConfig.ELEK_ELECTRUM_SERVERS, coins.first { it.ticker == "ELEK" }.electrum)
     }
+
+    @Test
+    fun defaultElectrumServersUsesPublicElekOnMainnetAndLocalhostOnTestnet() {
+        assertEquals(KdfConfig.ELEK_ELECTRUM_SERVERS, KdfConfig.defaultElectrumServers(isTestnet = false))
+        assertEquals(KdfConfig.TELEK_ELECTRUM_SERVERS, KdfConfig.defaultElectrumServers(isTestnet = true))
+    }
+
+    @Test
+    fun buildConfigUsesPublicElekOnMainnetWhenElectrumIsOmitted() {
+        val conf = KdfConfig.buildConfig(
+            kdfDir = File(System.getProperty("java.io.tmpdir"), "kdf-config-test"),
+            isTestnet = false,
+            passphrase = "test-passphrase-0123456789abcdef",
+            rpcPassword = "K_0123456789abcdef0123456789abcdef",
+        )
+        val coins = (conf["coins"] as List<*>).map { it as Map<*, *> }
+        val elek = coins.first { it["coin"] == "ELEK" }
+        val urls = (elek["electrum"] as List<*>).map { (it as Map<*, *>)["url"]?.toString() }
+        assertEquals(KdfConfig.ELEK_ELECTRUM_SERVERS, urls)
+    }
+
+    @Test
+    fun buildConfigKeepsTestnetElectrumDefaultWhenElectrumIsOmitted() {
+        val conf = KdfConfig.buildConfig(
+            kdfDir = File(System.getProperty("java.io.tmpdir"), "kdf-config-test"),
+            isTestnet = true,
+            passphrase = "test-passphrase-0123456789abcdef",
+            rpcPassword = "K_0123456789abcdef0123456789abcdef",
+        )
+        val coins = (conf["coins"] as List<*>).map { it as Map<*, *> }
+        val telek = coins.first { it["coin"] == "tELEK" }
+        val urls = (telek["electrum"] as List<*>).map { (it as Map<*, *>)["url"]?.toString() }
+        assertEquals(KdfConfig.TELEK_ELECTRUM_SERVERS, urls)
+    }
 }

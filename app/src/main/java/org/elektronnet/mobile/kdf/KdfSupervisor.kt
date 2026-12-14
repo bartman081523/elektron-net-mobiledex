@@ -218,7 +218,7 @@ class KdfSupervisor(
                 rpcPassword = rpcPassword,
                 rpcPort = rpcPort,
                 extraSeednodes = extraPeers,
-                electrumServers = net.electrum.ifEmpty { KdfConfig.TELEK_ELECTRUM_SERVERS },
+                electrumServers = electrumServers(),
                 relayIp = net.relayIp,
                 lanAddress = LanAddress.current(context),
             )
@@ -317,7 +317,7 @@ class KdfSupervisor(
     }
 
     private fun electrumServers(): List<String> =
-        readNetworkProfile().electrum.ifEmpty { KdfConfig.TELEK_ELECTRUM_SERVERS }
+        readNetworkProfile().electrum.ifEmpty { KdfConfig.defaultElectrumServers(ChainConfig.isTestnet) }
 
     private fun activateCoins(coins: List<KdfConfig.KdfCoin>) {
         for (coin in coins) {

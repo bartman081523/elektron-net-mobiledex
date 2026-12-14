@@ -107,6 +107,15 @@ def main():
     check("rejects the public test key", "public test key" in apk,
           "a test-signed APK must never be published")
     check("verifies the signing certificate", "apksigner" in apk)
+    check("apk bundles libkdfbin.so", "tools/fetch-kdf.sh" in apk and "libkdfbin.so" in apk,
+          "release APKs without libkdfbin.so cannot start the DEX engine")
+    fetch_kdf = WORKFLOW.parent.parent.parent / "tools" / "fetch-kdf.sh"
+    check("fetch-kdf.sh exists and is executable", os.access(fetch_kdf, os.X_OK),
+          "the release workflow calls tools/fetch-kdf.sh")
+    prerelease = (WORKFLOW.parent / "prerelease.yml").read_text()
+    check("prerelease bundles libkdfbin.so",
+          "tools/fetch-kdf.sh" in prerelease and "libkdfbin.so" in prerelease,
+          "prerelease APKs also need libkdfbin.so")
 
     publish = text[text.find("\n  publish:"):]
     check("publish respects the gate", "publish == 'true'" in publish)

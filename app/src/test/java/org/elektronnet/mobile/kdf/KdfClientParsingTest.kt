@@ -161,4 +161,23 @@ class KdfClientParsingTest {
         val tickers = (result["coins"] as List<*>).mapNotNull { (it as Map<*, *>)["ticker"]?.toString() }
         assertEquals(listOf("tELEK", "SEPOLIAETH"), tickers)
     }
+
+    // ── p2p connected peers ───────────────────────────────────────────
+
+    @Test
+    fun parseConnectedPeersHandlesWrappedRawEmptyAndErrorReplies() {
+        val wrapped = json("""{"result":{"12D3KooWPeerA":["/ip4/1.2.3.4/tcp/43331"],"12D3KooWPeerB":[]}}""")
+        val parsedWrapped = client.parseConnectedPeers(wrapped)
+        assertEquals(2, parsedWrapped.size)
+        assertEquals(listOf("/ip4/1.2.3.4/tcp/43331"), parsedWrapped["12D3KooWPeerA"])
+        assertEquals(emptyList<String>(), parsedWrapped["12D3KooWPeerB"])
+
+        val raw = json("""{"12D3KooWPeerC":["/ip4/5.6.7.8/tcp/43331"]}""")
+        val parsedRaw = client.parseConnectedPeers(raw)
+        assertEquals(1, parsedRaw.size)
+        assertEquals(listOf("/ip4/5.6.7.8/tcp/43331"), parsedRaw["12D3KooWPeerC"])
+
+        assertEquals(0, client.parseConnectedPeers(json("""{"result":{}}""")).size)
+        assertEquals(0, client.parseConnectedPeers(json("""{"error":"engine not running"}""")).size)
+    }
 }

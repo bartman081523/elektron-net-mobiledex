@@ -43,6 +43,9 @@ object KdfConfig {
         "electrs2.elektron-net.org:50002",
     )
 
+    fun defaultElectrumServers(isTestnet: Boolean): List<String> =
+        if (isTestnet) TELEK_ELECTRUM_SERVERS else ELEK_ELECTRUM_SERVERS
+
     val BTC_ELECTRUM_SERVERS = listOf(
         "btc.electrum1.cipig.net:10000",
         "btc.electrum2.cipig.net:10000",
@@ -71,8 +74,8 @@ object KdfConfig {
      */
     fun coinsFor(isTestnet: Boolean, electrumServers: List<String>): List<KdfCoin> = if (isTestnet) {
         listOf(
-            KdfCoin("tELEK", KdfCoinKind.UTXO, electrum = electrumServers),
-            KdfCoin("tBTC", KdfCoinKind.UTXO, electrum = electrumServers),
+            KdfCoin("tELEK", KdfCoinKind.UTXO, electrum = electrumServers.ifEmpty { TELEK_ELECTRUM_SERVERS }),
+            KdfCoin("tBTC", KdfCoinKind.UTXO, electrum = electrumServers.ifEmpty { TELEK_ELECTRUM_SERVERS }),
             KdfCoin(
                 "SEPOLIAETH",
                 KdfCoinKind.ETH,
@@ -171,7 +174,7 @@ object KdfConfig {
         rpcPort: Int = DEFAULT_RPC_PORT,
         seednode: String = DEFAULT_SEEDNODE,
         extraSeednodes: List<String> = emptyList(),
-        electrumServers: List<String> = TELEK_ELECTRUM_SERVERS,
+        electrumServers: List<String> = emptyList(),
         relayIp: String? = null,
         lanAddress: String? = null,
     ): Map<String, Any?> {
@@ -202,7 +205,7 @@ object KdfConfig {
                     "rpcport" to ChainConfig.rpcPort,
                     "mm2" to 1,
                     "protocol" to mapOf("type" to "UTXO"),
-                    "electrum" to electrumServers.map { mapOf("url" to it, "protocol" to "TCP") },
+                    "electrum" to electrumServers.ifEmpty { TELEK_ELECTRUM_SERVERS }.map { mapOf("url" to it, "protocol" to "TCP") },
                 ),
                 mapOf(
                     "coin" to "tBTC",
@@ -227,7 +230,7 @@ object KdfConfig {
                     "mm2" to 1,
                     "is_testnet" to true,
                     "protocol" to mapOf("type" to "UTXO"),
-                    "electrum" to electrumServers.map { mapOf("url" to it, "protocol" to "TCP") },
+                    "electrum" to electrumServers.ifEmpty { TELEK_ELECTRUM_SERVERS }.map { mapOf("url" to it, "protocol" to "TCP") },
                 ),
                 mapOf(
                     "coin" to "SEPOLIAETH",
