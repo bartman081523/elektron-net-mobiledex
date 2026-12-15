@@ -13,7 +13,37 @@ object KdfConfig {
     val DEFAULT_RPC_PORT: Int = org.elektronnet.mobile.BuildConfig.KDF_RPC_PORT
     const val NETID_TESTNET = 8888
     const val NETID_MAINNET = 2
-    const val DEFAULT_SEEDNODE = "wss://elektron-market.onrender.com"
+    const val P2P_FALLBACK_SEED = "127.0.0.1"
+
+    private val IPV4_PATTERN = Regex("""^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$""")
+
+    private fun isIpv4Address(host: String): Boolean {
+        val match = IPV4_PATTERN.matchEntire(host) ?: return false
+        return match.groupValues.drop(1).all { part ->
+            part.toIntOrNull()?.let { it in 0..255 } == true
+        }
+    }
+
+    /**
+     * Extracts clearnet IPv4 hosts from elektrond `getpeerinfo` addresses (`host:port`)
+     * so KDF bootstraps purely over P2P without a central relay server.
+     */
+    fun extractP2pSeedIps(peerAddresses: List<String>, ownAddress: String? = null): List<String> {
+        val own = ownAddress?.trim().orEmpty()
+        return peerAddresses.asSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("[") }
+            .map { addr ->
+                val host = addr.substringBeforeLast(':')
+                if (addr.count { it == ':' } == 1) host else addr
+            }
+            .map { it.trim() }
+            .filter { it != "127.0.0.1" && it != "0.0.0.0" && it != own }
+            .filter { isIpv4Address(it) && KdfNetProfile.validSeed(it) }
+            .distinct()
+            .take(24)
+            .toList()
+    }
 
     private const val PASSPHRASE_TAG = "elektron-net/kdf-passphrase/v1"
     private const val PASSPHRASE_PREFIX = "elkkdf1"
@@ -172,7 +202,7 @@ object KdfConfig {
         passphrase: String,
         rpcPassword: String,
         rpcPort: Int = DEFAULT_RPC_PORT,
-        seednode: String = DEFAULT_SEEDNODE,
+        seednode: String = "",
         extraSeednodes: List<String> = emptyList(),
         electrumServers: List<String> = emptyList(),
         relayIp: String? = null,
@@ -312,11 +342,15 @@ object KdfConfig {
             )
         }
 
-        val seednodes = if (isTestnet) {
-            listOf("127.0.0.1", seednode.trim().ifEmpty { DEFAULT_SEEDNODE })
-        } else {
-            listOf(seednode.trim().ifEmpty { DEFAULT_SEEDNODE })
-        } + extraSeednodes
+        val explicit = seednode.trim().takeIf { it.isNotEmpty() && KdfNetProfile.validSeed(it) }
+        val configuredSeeds = (listOfNotNull(explicit) + extraSeednodes.map { it.trim() }.filter { it.isNotEmpty() && KdfNetProfile.validSeed(it) }).distinct()
+        // Non-bootstrap KDF nodes refuse to start with empty seednodes (lp_native_dex.rs:527).
+        // Fall back to loopback until elektrond P2P peers or kdf/net.txt populate external peers.
+        val seednodes = when {
+            configuredSeeds.isEmpty() -> listOf(P2P_FALLBACK_SEED)
+            isTestnet && P2P_FALLBACK_SEED !in configuredSeeds -> listOf(P2P_FALLBACK_SEED) + configuredSeeds
+            else -> configuredSeeds
+        }
 
         val config = linkedMapOf<String, Any?>(
             "gui" to "elektron-net",

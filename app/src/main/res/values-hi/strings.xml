@@ -1023,4 +1023,17 @@
     <string name="net_clearnet_title">Clearnet / LAN</string>
     <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
     <string name="market_p2p_peers">%1$d P2P पीयर</string>
+    <string name="update_note_debug">नया डीबग बिल्ड। यह आपके सटीक वेरिएंट से मेल खाता है और परीक्षण के लिए है।</string>
+    <string name="update_open_notes">रिलीज़ नोट्स</string>
+    <string name="update_popup_title">अपडेट उपलब्ध है</string>
+    <string name="update_variant_testnet_debug">Testnet4 (Debug)</string>
+    <string name="update_variant_testnet_release">Testnet4 (Release)</string>
+    <string name="update_variant_mainnet_debug">Mainnet (Debug)</string>
+    <string name="update_variant_mainnet_release">Mainnet (Release)</string>
+    <string name="update_variant_testnet_nightly">Testnet4 (Nightly)</string>
+    <string name="update_variant_mainnet_nightly">Mainnet (Nightly)</string>
+    <string name="welcome_update_title">Elektron DEX %1$s पर अपडेट किया गया</string>
+    <string name="welcome_update_body">Elektron DEX का नया संस्करण इंस्टॉल हो गया है। इस बिल्ड के बदलाव देखने के लिए चेंजलॉग पढ़ें।</string>
+    <string name="welcome_open_changelog">चेंजलॉग देखें</string>
+    <string name="welcome_update_continue">जारी रखें</string>
 </resources>

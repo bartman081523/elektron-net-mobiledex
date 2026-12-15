@@ -1023,4 +1023,17 @@
     <string name="net_clearnet_title">Clearnet / LAN</string>
     <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
     <string name="market_p2p_peers">%1$d P2P 피어</string>
+    <string name="update_note_debug">더 새로운 디버그 빌드입니다. 현재 변형과 정확히 일치하며 테스트용입니다.</string>
+    <string name="update_open_notes">릴리스 노트</string>
+    <string name="update_popup_title">업데이트 가능</string>
+    <string name="update_variant_testnet_debug">Testnet4 (Debug)</string>
+    <string name="update_variant_testnet_release">Testnet4 (Release)</string>
+    <string name="update_variant_mainnet_debug">Mainnet (Debug)</string>
+    <string name="update_variant_mainnet_release">Mainnet (Release)</string>
+    <string name="update_variant_testnet_nightly">Testnet4 (Nightly)</string>
+    <string name="update_variant_mainnet_nightly">Mainnet (Nightly)</string>
+    <string name="welcome_update_title">Elektron DEX %1$s(으)로 업데이트됨</string>
+    <string name="welcome_update_body">새 버전의 Elektron DEX가 설치되었습니다. 이 빌드의 변경 사항을 보려면 변경 로그를 확인하세요.</string>
+    <string name="welcome_open_changelog">변경 로그 보기</string>
+    <string name="welcome_update_continue">계속</string>
 </resources>

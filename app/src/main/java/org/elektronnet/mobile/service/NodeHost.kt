@@ -467,6 +467,7 @@ object NodeHost {
         org.elektronnet.mobile.ui.theme.UiState.settings = store.loadUi(org.elektronnet.mobile.ui.theme.Palettes.all.map { it.key }.toSet())
         kdfSupervisor = org.elektronnet.mobile.kdf.KdfSupervisor(
             context = app,
+            discoveredPeersProvider = { discoveredKdfPeers() },
         )
         return store
     }
@@ -479,9 +480,31 @@ object NodeHost {
         cleanLogsIfDue()
         maintainWallets(snapshot)
         maintainRegistryPeers()
+        maintainKdfP2pPeers(snapshot)
         maybeAutostartKdf(snapshot)
         maintainSwapClaims()
         return snapshot
+    }
+
+    @Volatile
+    private var lastKdfPeerPollMs = 0L
+
+    private fun discoveredKdfPeers(): List<String> {
+        val addresses = peers()?.map { it.peer.address }.orEmpty()
+        return org.elektronnet.mobile.kdf.KdfConfig.extractP2pSeedIps(
+            peerAddresses = addresses,
+            ownAddress = appContext?.let { org.elektronnet.mobile.kdf.LanAddress.current(it) },
+        )
+    }
+
+    private fun maintainKdfP2pPeers(snapshot: org.elektronnet.mobile.runtime.RuntimeSnapshot) {
+        if (snapshot.status == null) return
+        val supervisor = kdfSupervisor ?: return
+        val now = System.currentTimeMillis()
+        if (now - lastKdfPeerPollMs < 30_000L) return
+        lastKdfPeerPollMs = now
+        val found = discoveredKdfPeers()
+        if (found.isNotEmpty()) supervisor.updateDiscoveredPeers(found)
     }
 
     @Volatile

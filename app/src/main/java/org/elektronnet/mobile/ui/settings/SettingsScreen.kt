@@ -255,9 +255,10 @@ fun SettingsScreen(
             fingerprint?.let { Text(stringResource(R.string.settings_signing, it), color = muted, fontFamily = ElektronMono, style = MaterialTheme.typography.bodySmall) }
             Text(stringResource(R.string.about_slogan), color = muted, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
             listOf(
-                R.string.about_link_repo to "https://github.com/kutlusoy/elektron-net-mobiledex",
-                R.string.about_link_node to "https://github.com/kutlusoy/elektron-net",
-                R.string.about_link_whitepaper to "https://github.com/kutlusoy/elektron-net/blob/main/WHITEPAPER.md",
+                R.string.about_link_repo to "https://github.com/bartman081523/elektron-net-mobiledex",
+                R.string.welcome_open_changelog to org.elektronnet.mobile.node.ChangelogDoc.CHANGELOG_URL,
+                R.string.about_link_node to "https://github.com/bartman081523/elektron-net",
+                R.string.about_link_whitepaper to "https://github.com/bartman081523/elektron-net/blob/main/WHITEPAPER.md",
             ).forEach { (label, url) ->
                 androidx.compose.material3.TextButton(onClick = { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }) {
                     Text(stringResource(label))
@@ -312,6 +313,17 @@ private fun UpdateChecker() {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val busy = UpdateState.status == UpdateStatus.Checking
     Hint(stringResource(R.string.update_hint))
+    val variantHint = stringResource(
+        when {
+            UpdateState.isTestnet && UpdateState.channel == org.elektronnet.mobile.node.AppChannel.Debug -> R.string.update_variant_testnet_debug
+            UpdateState.isTestnet && UpdateState.channel == org.elektronnet.mobile.node.AppChannel.Nightly -> R.string.update_variant_testnet_nightly
+            UpdateState.isTestnet -> R.string.update_variant_testnet_release
+            UpdateState.channel == org.elektronnet.mobile.node.AppChannel.Debug -> R.string.update_variant_mainnet_debug
+            UpdateState.channel == org.elektronnet.mobile.node.AppChannel.Nightly -> R.string.update_variant_mainnet_nightly
+            else -> R.string.update_variant_mainnet_release
+        },
+    )
+    Hint(variantHint)
     Hint(stringResource(if (UpdateState.testBuild) R.string.update_channel_test else R.string.update_channel_release))
     ToggleRow(R.string.update_auto, R.string.update_auto_hint, UpdateState.auto) { UpdateState.turnAuto(it) }
     androidx.compose.material3.OutlinedButton(

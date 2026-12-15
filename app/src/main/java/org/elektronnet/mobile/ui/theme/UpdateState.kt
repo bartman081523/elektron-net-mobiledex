@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.elektronnet.mobile.BuildConfig
+import org.elektronnet.mobile.ChainConfig
+import org.elektronnet.mobile.node.AppChannel
 import org.elektronnet.mobile.node.ReleaseKind
 import org.elektronnet.mobile.node.UpdateCheck
 import org.elektronnet.mobile.node.UpdateFetch
@@ -15,10 +17,12 @@ import org.elektronnet.mobile.service.NodeHost
 enum class UpdateStatus { Idle, Checking, Failed, UpToDate }
 
 object UpdateState {
-    // the debug and nightly builds carry the public test key, only the release build the release key
-    val testBuild: Boolean = BuildConfig.BUILD_TYPE != "release"
+    val channel: AppChannel = AppChannel.fromBuildType(BuildConfig.BUILD_TYPE)
+    val isTestnet: Boolean = ChainConfig.isTestnet
+    val testBuild: Boolean = channel != AppChannel.Release
+    private val variantKey: String = "${channel.name}:${if (isTestnet) "tnet" else "mainnet"}"
 
-    var auto by mutableStateOf(false)
+    var auto by mutableStateOf(true)
         private set
     var status by mutableStateOf(UpdateStatus.Idle)
         private set
@@ -47,7 +51,7 @@ object UpdateState {
         NodeHost.store?.updateDismissed = tag
     }
 
-    // runs when the app is open: nothing happens unless the automatic check is on and a day has passed
+    // Runs when the app is open: nothing happens unless automatic check is enabled and due.
     suspend fun checkIfDue() {
         val store = NodeHost.store ?: return
         if (!auto || status == UpdateStatus.Checking) return
@@ -55,16 +59,30 @@ object UpdateState {
         check(manual = false)
     }
 
-    // the automatic check stays silent unless a newer release exists, only a check by hand reports "up to date" or a failure
+    // The automatic check stays silent unless a newer matching release exists; only manual checks report UpToDate or Failed.
     suspend fun check(manual: Boolean = true) {
         val store = NodeHost.store
         if (status == UpdateStatus.Checking) return
         status = UpdateStatus.Checking
         store?.updateLastAttemptMs = System.currentTimeMillis()
         val json = withContext(Dispatchers.IO) { runCatching { UpdateFetch.releases() }.getOrNull() }
-        val result = json?.let { UpdateCheck.evaluate(BuildConfig.VERSION_NAME, BuildConfig.MOBILE_VERSION, it, testBuild) }
+        val result = json?.let {
+            UpdateCheck.evaluate(
+                versionName = BuildConfig.VERSION_NAME,
+                mobileVersion = BuildConfig.MOBILE_VERSION,
+                releasesJson = it,
+                isTestnet = isTestnet,
+                buildType = BuildConfig.BUILD_TYPE,
+            )
+        }
         when (result) {
-            null, UpdateResult.Unknown -> status = if (manual) UpdateStatus.Failed else UpdateStatus.Idle
+            null, UpdateResult.Unknown -> {
+                status = if (manual) UpdateStatus.Failed else UpdateStatus.Idle
+                if (result == UpdateResult.Unknown) {
+                    offer = null
+                    store?.updateOffer = ""
+                }
+            }
             UpdateResult.UpToDate -> {
                 status = if (manual) UpdateStatus.UpToDate else UpdateStatus.Idle
                 offer = null
@@ -74,19 +92,22 @@ object UpdateState {
             is UpdateResult.Newer -> {
                 status = UpdateStatus.Idle
                 offer = result
-                store?.updateOffer = "${result.kind.name}|${result.tag}"
+                store?.updateOffer = "$variantKey|${result.kind.name}|${result.tag}|${result.downloadUrl.orEmpty()}"
                 store?.updateLastOkMs = System.currentTimeMillis()
             }
         }
     }
 
     private fun decode(text: String): UpdateResult.Newer? {
-        val kind = ReleaseKind.entries.firstOrNull { it.name == text.substringBefore('|') } ?: return null
-        val tag = text.substringAfter('|', "").ifEmpty { return null }
-        return UpdateResult.Newer(tag, kind)
+        val parts = text.split('|')
+        if (parts.size < 3 || parts[0] != variantKey) return null
+        val kind = ReleaseKind.entries.firstOrNull { it.name == parts[1] } ?: return null
+        val tag = parts[2].ifEmpty { return null }
+        val url = parts.getOrNull(3)?.ifEmpty { null }
+        return UpdateResult.Newer(tag, kind, url)
     }
 
-    // an offer saved by an older version of the app is dropped once the app has caught up
+    // An offer saved by an older version is dropped once the app has caught up.
     private fun stillNewer(saved: UpdateResult.Newer): Boolean {
         val current = UpdateCheck.current(BuildConfig.VERSION_NAME, BuildConfig.MOBILE_VERSION) ?: return false
         val offered = org.elektronnet.mobile.node.AppVersion.parse(saved.tag) ?: return false

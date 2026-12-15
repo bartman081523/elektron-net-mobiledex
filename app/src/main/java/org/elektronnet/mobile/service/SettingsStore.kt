@@ -206,7 +206,7 @@ class SettingsStore(context: Context) {
     }
 
     var updateAuto: Boolean
-        get() = prefs.getBoolean(UPDATE_AUTO, false)
+        get() = prefs.getBoolean(UPDATE_AUTO, true)
         set(value) = prefs.edit().putBoolean(UPDATE_AUTO, value).apply()
 
     var updateLastOkMs: Long
@@ -225,6 +225,10 @@ class SettingsStore(context: Context) {
     var updateDismissed: String
         get() = prefs.getString(UPDATE_DISMISSED, null) ?: ""
         set(value) = prefs.edit().putString(UPDATE_DISMISSED, value).apply()
+
+    var lastSeenVersion: String
+        get() = prefs.getString(LAST_SEEN_VERSION, null) ?: ""
+        set(value) = prefs.edit().putString(LAST_SEEN_VERSION, value).apply()
 
     var numberGrouping: Boolean
         get() = prefs.getBoolean(NUMBER_GROUPING, true)
@@ -378,6 +382,7 @@ class SettingsStore(context: Context) {
         const val UPDATE_LAST_ATTEMPT = "update_last_attempt"
         const val UPDATE_OFFER = "update_offer"
         const val UPDATE_DISMISSED = "update_dismissed"
+        const val LAST_SEEN_VERSION = "last_seen_version"
         const val NUMBER_GROUPING = "number_grouping"
         const val NUMBER_GROUP_CHAR = "number_group_char"
         const val NUMBER_DECIMAL_CHAR = "number_decimal_char"

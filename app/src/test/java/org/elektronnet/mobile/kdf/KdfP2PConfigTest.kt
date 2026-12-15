@@ -74,11 +74,12 @@ class KdfP2PConfigTest {
             isTestnet = false,
             passphrase = "test-passphrase-0123456789abcdef",
             rpcPassword = "K_0123456789abcdef0123456789abcdef",
-            extraSeednodes = listOf("192.168.178.21:42845"),
+            extraSeednodes = listOf("192.168.178.21:42845", "192.168.178.21"),
             lanAddress = "192.168.178.133",
         )
         val seeds = (conf["seednodes"] as List<*>).map { it.toString() }
-        assertTrue(seeds.contains(KdfConfig.DEFAULT_SEEDNODE))
-        assertTrue(seeds.contains("192.168.178.21:42845"))
+        assertFalse(seeds.any { it.contains("onrender.com") })
+        assertTrue(seeds.contains("192.168.178.21"))
+        assertFalse(seeds.contains("192.168.178.21:42845"))
     }
 }

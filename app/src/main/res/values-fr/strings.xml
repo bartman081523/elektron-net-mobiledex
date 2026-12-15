@@ -1023,4 +1023,17 @@
     <string name="net_clearnet_title">Clearnet / LAN</string>
     <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
     <string name="market_p2p_peers">%1$d pairs P2P</string>
+    <string name="update_note_debug">Une version de débogage plus récente. Elle correspond exactement à votre variante et est destinée aux tests.</string>
+    <string name="update_open_notes">Notes de version</string>
+    <string name="update_popup_title">Mise à jour disponible</string>
+    <string name="update_variant_testnet_debug">Testnet4 (Debug)</string>
+    <string name="update_variant_testnet_release">Testnet4 (Release)</string>
+    <string name="update_variant_mainnet_debug">Mainnet (Debug)</string>
+    <string name="update_variant_mainnet_release">Mainnet (Release)</string>
+    <string name="update_variant_testnet_nightly">Testnet4 (Nightly)</string>
+    <string name="update_variant_mainnet_nightly">Mainnet (Nightly)</string>
+    <string name="welcome_update_title">Mis à jour vers Elektron DEX %1$s</string>
+    <string name="welcome_update_body">Une nouvelle version de Elektron DEX est installée. Consultez le journal des modifications pour voir les nouveautés.</string>
+    <string name="welcome_open_changelog">Voir le changelog</string>
+    <string name="welcome_update_continue">Continuer</string>
 </resources>

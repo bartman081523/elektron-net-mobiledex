@@ -156,4 +156,36 @@ class KdfConfigTest {
         val urls = (telek["electrum"] as List<*>).map { (it as Map<*, *>)["url"]?.toString() }
         assertEquals(KdfConfig.TELEK_ELECTRUM_SERVERS, urls)
     }
+
+    @Test
+    fun pureP2pConfigNeverUsesCentralOnrenderRelay() {
+        for (testnet in listOf(false, true)) {
+            val conf = KdfConfig.buildConfig(
+                kdfDir = File(System.getProperty("java.io.tmpdir"), "kdf-config-test"),
+                isTestnet = testnet,
+                passphrase = "test-passphrase-0123456789abcdef",
+                rpcPassword = "K_0123456789abcdef0123456789abcdef",
+            )
+            val seeds = (conf["seednodes"] as List<*>).map { it.toString() }
+            assert(seeds.isNotEmpty())
+            assert(seeds.none { it.contains("onrender.com") })
+        }
+    }
+
+    @Test
+    fun extractP2pSeedIpsFiltersInvalidAndLoopbackAddresses() {
+        val extracted = KdfConfig.extractP2pSeedIps(
+            peerAddresses = listOf(
+                "127.0.0.1:48333",
+                "192.168.178.134:48333",
+                "159.69.11.151:48333",
+                "159.69.11.151:8333",
+                "[2001:db8::1]:8333",
+                "abcdef.onion:8333",
+                "91.99.59.40:48333",
+            ),
+            ownAddress = "192.168.178.134",
+        )
+        assertEquals(listOf("159.69.11.151", "91.99.59.40"), extracted)
+    }
 }

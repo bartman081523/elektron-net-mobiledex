@@ -26,16 +26,24 @@ class KdfSupervisor(
     val rpcPort: Int = KdfConfig.DEFAULT_RPC_PORT,
     val seedPhraseProvider: () -> String? = { null },
     val output: OutputBuffer = OutputBuffer(500),
+    val discoveredPeersProvider: () -> List<String> = { emptyList() },
 ) {
     val kdfDir = File(context.filesDir, "kdf").apply { mkdirs() }
     private val confFile = File(kdfDir, "MM2.json")
     private val secretsFile = File(kdfDir, "secrets.json")
     private val pidFile = File(kdfDir, "kdf.pid")
+    private val discoveredPeersFile = File(kdfDir, "p2p_peers.txt")
     private val tmpDir = File(kdfDir, "tmp").apply { mkdirs() }
     private val logFile = File(kdfDir, "kdf.log")
 
     private val lock = Any()
     private var process: Process? = null
+
+    @Volatile
+    private var activeExternalSeedCount = 0
+
+    @Volatile
+    private var reseededFromP2p = false
 
     @Volatile
     var rpcPassword: String = ""
@@ -219,13 +227,23 @@ class KdfSupervisor(
             if (dropped.isNotEmpty()) {
                 output.add("seed ignored, the engine takes a bare IP or a host name (the port follows from the netid): ${dropped.joinToString()}")
             }
+            val cachedPeers = discoveredPeersFile
+                .takeIf { it.isFile }
+                ?.readLines()
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() && KdfNetProfile.validSeed(it) }
+                .orEmpty()
+            val livePeers = runCatching { discoveredPeersProvider() }.getOrDefault(emptyList())
+                .filter { KdfNetProfile.validSeed(it) }
+            val combinedSeeds = (extraPeers + livePeers + cachedPeers).distinct()
+            activeExternalSeedCount = combinedSeeds.size
             val conf = KdfConfig.buildConfig(
                 kdfDir = kdfDir,
                 isTestnet = ChainConfig.isTestnet,
                 passphrase = passphrase,
                 rpcPassword = rpcPassword,
                 rpcPort = rpcPort,
-                extraSeednodes = extraPeers,
+                extraSeednodes = combinedSeeds,
                 electrumServers = electrumServers(),
                 relayIp = net.relayIp,
                 lanAddress = LanAddress.current(context),
@@ -364,6 +382,23 @@ class KdfSupervisor(
                 activateCoins(missing)
             }
         }, "kdf-activation-retry").apply { isDaemon = true }.start()
+    }
+
+    fun updateDiscoveredPeers(peers: List<String>) {
+        val valid = peers.map { it.trim() }
+            .filter { it.isNotEmpty() && it != KdfConfig.P2P_FALLBACK_SEED && KdfNetProfile.validSeed(it) }
+            .distinct()
+            .take(24)
+        if (valid.isEmpty()) return
+        runCatching { discoveredPeersFile.writeText(valid.joinToString("\n")) }
+        if (state == KdfState.Running && activeExternalSeedCount == 0 && !reseededFromP2p) {
+            reseededFromP2p = true
+            output.add("restarting KDF with ${valid.size} P2P peers from node")
+            Thread({
+                stop()
+                start()
+            }, "kdf-p2p-reseed").apply { isDaemon = true }.start()
+        }
     }
 
     private fun killStale() {

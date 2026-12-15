@@ -7,26 +7,60 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdateCheckTest {
-    private fun release(tag: String, prerelease: Boolean, name: String = "Elektron Mobile $tag", draft: Boolean = false) =
-        """{"tag_name":"$tag","prerelease":$prerelease,"draft":$draft,"name":"$name"}"""
+    private fun release(
+        tag: String,
+        prerelease: Boolean,
+        name: String = "Elektron DEX $tag",
+        draft: Boolean = false,
+        assets: List<String> = emptyList(),
+    ): String {
+        val assetJson = assets.joinToString(",") { assetName ->
+            """{"name":"$assetName","browser_download_url":"https://github.com/bartman081523/elektron-net-mobiledex/releases/download/$tag/$assetName"}"""
+        }
+        return """{"tag_name":"$tag","prerelease":$prerelease,"draft":$draft,"name":"$name","assets":[$assetJson]}"""
+    }
 
-    private val test = "(test build, no updates to or from releases)"
-    private val releases = "[" + listOf(
-        release("v4.0.5-m0.1.4", true, "Elektron Mobile v4.0.5-m0.1.4 $test"),
-        release("v4.0.5-m0.1.5", true, "Elektron Mobile v4.0.5-m0.1.5 $test"),
-        release("v4.0.5-m0.1.3-rc1", true),
-        release("v4.0.5-m0.1.3-rc2", true),
-        release("v4.0.5-m0.1.2", false),
-        release("v4.0.5-m0.1.9", false, draft = true),
-    ).joinToString(",") + ",{\"tag_name\":\"nightly\",\"prerelease\":true,\"name\":\"x\"}]"
+    private val matrixReleases = "[" + listOf(
+        // Mainnet + Testnet release (non-debug)
+        release(
+            tag = "v4.0.7-m0.2.3",
+            prerelease = false,
+            assets = listOf("Elektron-Mobile-4.0.7-m0.2.3.apk", "Elektron-Mobile-4.0.7-m0.2.3-testnet.apk", "SHA256SUMS.txt"),
+        ),
+        release(
+            tag = "v4.0.7-m0.2.4-rc1",
+            prerelease = true,
+            assets = listOf("Elektron-DEX-4.0.7-m0.2.4-rc1.apk", "Elektron-DEX-4.0.7-m0.2.4-rc1-testnet.apk"),
+        ),
+        release(
+            tag = "v4.0.7-m0.2.4",
+            prerelease = false,
+            assets = listOf("Elektron-DEX-4.0.7-m0.2.4.apk", "Elektron-DEX-4.0.7-m0.2.4-testnet.apk"),
+        ),
+        // Mainnet + Testnet debug prereleases
+        release(
+            tag = "v4.0.7-m0.2.5-debug",
+            prerelease = true,
+            name = "Elektron DEX v4.0.7-m0.2.5-debug (debug test build)",
+            assets = listOf("Elektron-DEX-4.0.7-m0.2.5-debug.apk", "Elektron-DEX-4.0.7-m0.2.5-testnet-debug.apk"),
+        ),
+        // Draft higher release must always be ignored
+        release(
+            tag = "v9.0.0-m9.9.9",
+            prerelease = false,
+            draft = true,
+            assets = listOf("Elektron-DEX-9.0.0-m9.9.9.apk", "Elektron-DEX-9.0.0-m9.9.9-testnet.apk"),
+        ),
+    ).joinToString(",") + "]"
 
     @Test
-    fun parsesNodeWalletAndCandidatePart() {
+    fun parsesNodeWalletCandidateAndDebugTags() {
         val v = AppVersion.parse("v4.0.4-m0.1.0")!!
         assertEquals(listOf(4, 0, 4), v.node)
         assertEquals(listOf(0, 1, 0), v.wallet)
         assertNull(v.candidate)
         assertEquals(2, AppVersion.parse("v4.0.4-m0.1.0-rc2")!!.candidate)
+        assertEquals(listOf(0, 2, 5), AppVersion.parse("v4.0.7-m0.2.5-debug")!!.wallet)
         assertNull(AppVersion.parse("nightly"))
         assertNull(AppVersion.parse("v4.0.4-m0.1.0-beta"))
         assertTrue(AppVersion.parse("v4.0.4-m0.2.0")!! > AppVersion.parse("v4.0.9-m0.1.9")!!)
@@ -40,37 +74,117 @@ class UpdateCheckTest {
     }
 
     @Test
-    fun releasesAreToldApart() {
-        assertEquals(ReleaseKind.Test, UpdateCheck.kindOf("v4.0.5-m0.1.4", true, "Elektron Mobile v4.0.5-m0.1.4 $test"))
-        assertEquals(ReleaseKind.Candidate, UpdateCheck.kindOf("v4.0.5-m0.1.3-rc1", true, "Elektron Mobile"))
-        assertEquals(ReleaseKind.Final, UpdateCheck.kindOf("v4.0.5-m0.1.2", false, "Elektron Mobile"))
-        assertNull(UpdateCheck.kindOf("v4.0.5-m0.1.2", true, "Elektron Mobile"))
+    fun releasesAreToldApartByKind() {
+        assertEquals(ReleaseKind.Debug, UpdateCheck.kindOf("v4.0.7-m0.2.5-debug", true, "Elektron DEX v4.0.7-m0.2.5-debug"))
+        assertEquals(ReleaseKind.Test, UpdateCheck.kindOf("v4.0.5-m0.1.4-nightly", true, "Elektron DEX (test build)"))
+        assertEquals(ReleaseKind.Candidate, UpdateCheck.kindOf("v4.0.5-m0.1.3-rc1", true, "Elektron DEX"))
+        assertEquals(ReleaseKind.Final, UpdateCheck.kindOf("v4.0.5-m0.1.2", false, "Elektron DEX"))
+        assertNull(UpdateCheck.kindOf("v4.0.5-m0.1.2", true, "Elektron DEX"))
         assertNull(UpdateCheck.kindOf("nightly", true, "x"))
     }
 
     @Test
-    fun aTestBuildOnlySeesTheNewestTestBuild() {
-        assertEquals(UpdateResult.Newer("v4.0.5-m0.1.5", ReleaseKind.Test), UpdateCheck.evaluate("4.0.5-m0.1.4", "0.1.4", releases, testBuild = true))
-        assertEquals(UpdateResult.UpToDate, UpdateCheck.evaluate("4.0.5-m0.1.5", "0.1.5", releases, testBuild = true))
-        assertEquals(UpdateResult.Newer("v4.0.5-m0.1.5", ReleaseKind.Test), UpdateCheck.evaluate("0.0.0-m0.1.0-dev", "0.1.0", releases, testBuild = true))
+    fun testnetReleaseMatchesOnlyNewerTestnetReleaseAndStaysSilentWhenCurrent() {
+        val newer = UpdateCheck.evaluate("4.0.7-m0.2.3", "0.2.3", matrixReleases, isTestnet = true, buildType = "release")
+        assertTrue(newer is UpdateResult.Newer)
+        newer as UpdateResult.Newer
+        assertEquals("v4.0.7-m0.2.4", newer.tag)
+        assertEquals(ReleaseKind.Final, newer.kind)
+        assertTrue(newer.downloadUrl!!.endsWith("Elektron-DEX-4.0.7-m0.2.4-testnet.apk"))
+        assertFalse(newer.downloadUrl!!.contains("-debug"))
+
+        // When already on 4.0.7-m0.2.4, higher debug release 4.0.7-m0.2.5-debug MUST be ignored
+        assertEquals(
+            UpdateResult.UpToDate,
+            UpdateCheck.evaluate("4.0.7-m0.2.4", "0.2.4", matrixReleases, isTestnet = true, buildType = "release"),
+        )
     }
 
     @Test
-    fun theReleaseLineSeesCandidatesAndReleasesButNeverTestBuilds() {
-        assertEquals(UpdateResult.Newer("v4.0.5-m0.1.3-rc2", ReleaseKind.Candidate), UpdateCheck.evaluate("4.0.5-m0.1.2", "0.1.2", releases, testBuild = false))
-        assertEquals(UpdateResult.Newer("v4.0.5-m0.1.3-rc2", ReleaseKind.Candidate), UpdateCheck.evaluate("4.0.5-m0.1.3-rc1", "0.1.3", releases, testBuild = false))
-        assertEquals(UpdateResult.UpToDate, UpdateCheck.evaluate("4.0.5-m0.1.3-rc2", "0.1.3", releases, testBuild = false))
-        val withFinal = releases.replaceFirst("[", "[" + release("v4.0.5-m0.1.3", false) + ",")
-        assertEquals(UpdateResult.Newer("v4.0.5-m0.1.3", ReleaseKind.Final), UpdateCheck.evaluate("4.0.5-m0.1.3-rc2", "0.1.3", withFinal, testBuild = false))
-        assertEquals(UpdateResult.UpToDate, UpdateCheck.evaluate("4.0.5-m0.1.3", "0.1.3", withFinal, testBuild = false))
+    fun mainnetReleaseMatchesOnlyNewerMainnetReleaseAndNeverTestnetOrDebug() {
+        val newer = UpdateCheck.evaluate("4.0.7-m0.2.3", "0.2.3", matrixReleases, isTestnet = false, buildType = "release")
+        assertTrue(newer is UpdateResult.Newer)
+        newer as UpdateResult.Newer
+        assertEquals("v4.0.7-m0.2.4", newer.tag)
+        assertEquals(ReleaseKind.Final, newer.kind)
+        assertTrue(newer.downloadUrl!!.endsWith("Elektron-DEX-4.0.7-m0.2.4.apk"))
+        assertFalse(newer.downloadUrl!!.contains("-testnet"))
+        assertFalse(newer.downloadUrl!!.contains("-debug"))
+
+        assertEquals(
+            UpdateResult.UpToDate,
+            UpdateCheck.evaluate("4.0.7-m0.2.4", "0.2.4", matrixReleases, isTestnet = false, buildType = "release"),
+        )
+    }
+
+    @Test
+    fun testnetDebugMatchesOnlyNewerTestnetDebugAndIgnoresRelease() {
+        val newer = UpdateCheck.evaluate("4.0.7-m0.2.4-debug", "0.2.4", matrixReleases, isTestnet = true, buildType = "debug")
+        assertTrue(newer is UpdateResult.Newer)
+        newer as UpdateResult.Newer
+        assertEquals("v4.0.7-m0.2.5-debug", newer.tag)
+        assertEquals(ReleaseKind.Debug, newer.kind)
+        assertTrue(newer.downloadUrl!!.endsWith("Elektron-DEX-4.0.7-m0.2.5-testnet-debug.apk"))
+
+        // Same version on testnet debug -> silent (UpToDate)
+        assertEquals(
+            UpdateResult.UpToDate,
+            UpdateCheck.evaluate("4.0.7-m0.2.5-debug", "0.2.5", matrixReleases, isTestnet = true, buildType = "debug"),
+        )
+    }
+
+    @Test
+    fun mainnetDebugMatchesOnlyNewerMainnetDebugAndNeverTestnet() {
+        val newer = UpdateCheck.evaluate("4.0.7-m0.2.4-debug", "0.2.4", matrixReleases, isTestnet = false, buildType = "debug")
+        assertTrue(newer is UpdateResult.Newer)
+        newer as UpdateResult.Newer
+        assertEquals("v4.0.7-m0.2.5-debug", newer.tag)
+        assertEquals(ReleaseKind.Debug, newer.kind)
+        assertTrue(newer.downloadUrl!!.endsWith("Elektron-DEX-4.0.7-m0.2.5-debug.apk"))
+        assertFalse(newer.downloadUrl!!.contains("-testnet"))
+
+        // Same version -> silent
+        assertEquals(
+            UpdateResult.UpToDate,
+            UpdateCheck.evaluate("4.0.7-m0.2.5-debug", "0.2.5", matrixReleases, isTestnet = false, buildType = "debug"),
+        )
+    }
+
+    @Test
+    fun releaseWithoutMatchingVariantAssetIsIgnoredEvenWithHigherTag() {
+        val onlyMainnetDebug = "[" + release(
+            tag = "v4.0.8-m0.3.0-debug",
+            prerelease = true,
+            name = "Elektron DEX v4.0.8-m0.3.0-debug (debug)",
+            assets = listOf("Elektron-DEX-4.0.8-m0.3.0-debug.apk"),
+        ) + "]"
+        // Testnet Debug must NOT match a release lacking the -testnet-debug.apk asset
+        assertEquals(
+            UpdateResult.Unknown,
+            UpdateCheck.evaluate("4.0.7-m0.2.5-debug", "0.2.5", onlyMainnetDebug, isTestnet = true, buildType = "debug"),
+        )
+        // Mainnet Release must NOT match a debug-only release
+        assertEquals(
+            UpdateResult.Unknown,
+            UpdateCheck.evaluate("4.0.7-m0.2.4", "0.2.4", onlyMainnetDebug, isTestnet = false, buildType = "release"),
+        )
     }
 
     @Test
     fun badInputIsUnknown() {
-        assertEquals(UpdateResult.Unknown, UpdateCheck.evaluate("dev", "x", releases, true))
-        assertEquals(UpdateResult.Unknown, UpdateCheck.evaluate("4.0.4-m0.1.0", "0.1.0", "not json", true))
-        assertEquals(UpdateResult.Unknown, UpdateCheck.evaluate("4.0.4-m0.1.0", "0.1.0", "[]", true))
-        assertEquals(UpdateResult.Unknown, UpdateCheck.evaluate("4.0.4-m0.1.0", "0.1.0", "[" + release("v9.0.0-m0.1.0", false, draft = true) + "]", false))
+        assertEquals(UpdateResult.Unknown, UpdateCheck.evaluate("dev", "x", matrixReleases, isTestnet = true, buildType = "debug"))
+        assertEquals(UpdateResult.Unknown, UpdateCheck.evaluate("4.0.4-m0.1.0", "0.1.0", "not json", isTestnet = true, buildType = "debug"))
+        assertEquals(UpdateResult.Unknown, UpdateCheck.evaluate("4.0.4-m0.1.0", "0.1.0", "[]", isTestnet = true, buildType = "release"))
+        assertEquals(
+            UpdateResult.Unknown,
+            UpdateCheck.evaluate(
+                "4.0.4-m0.1.0",
+                "0.1.0",
+                "[" + release("v9.0.0-m0.1.0", false, draft = true, assets = listOf("Elektron-DEX-9.0.0-m0.1.0.apk")) + "]",
+                isTestnet = false,
+                buildType = "release",
+            ),
+        )
     }
 
     @Test

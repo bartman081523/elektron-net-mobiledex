@@ -114,6 +114,19 @@ fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onPause: () -> Unit, onResu
     var nodeOnly by remember { mutableStateOf(store?.nodeOnly == true) }
     var watchFirst by remember { mutableStateOf(false) }
     val shell = walletReady || nodeOnly
+    val currentVersionKey = remember {
+        org.elektronnet.mobile.node.ChangelogDoc.currentVersionKey(
+            org.elektronnet.mobile.BuildConfig.VERSION_CODE,
+            org.elektronnet.mobile.BuildConfig.VERSION_NAME,
+            org.elektronnet.mobile.BuildConfig.MOBILE_VERSION,
+        )
+    }
+    var updateWelcomeDismissed by remember { mutableStateOf(false) }
+    val showUpdateWelcome = shell && !updateWelcomeDismissed && org.elektronnet.mobile.node.ChangelogDoc.shouldShowUpdateWelcome(
+        isConfigured = shell,
+        lastSeenVersion = store?.lastSeenVersion.orEmpty(),
+        currentKey = currentVersionKey,
+    )
 
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val screenshotsOn = org.elektronnet.mobile.ui.ScreenshotMode.allowed
@@ -123,9 +136,9 @@ fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onPause: () -> Unit, onResu
             org.elektronnet.mobile.ui.ScreenshotMode.allowed = false
         }
     }
-    LaunchedEffect(Unit) {
-        while (true) {
-            if (NodeHost.appVisible) org.elektronnet.mobile.ui.theme.UpdateState.checkIfDue()
+    LaunchedEffect(shell, NodeHost.appVisible) {
+        while (NodeHost.appVisible) {
+            org.elektronnet.mobile.ui.theme.UpdateState.checkIfDue()
             delay(UPDATE_TICK_MS)
         }
     }
@@ -226,7 +239,7 @@ fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onPause: () -> Unit, onResu
             }
         },
         bottomBar = {
-            if (shell) PillNavBar(
+            if (shell && !showUpdateWelcome) PillNavBar(
                 items = PRIMARY_TABS.map { Triple(stringResource(it.label), it.icon, it.ordinal) },
                 selected = tab,
                 onSelect = {
@@ -240,7 +253,13 @@ fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onPause: () -> Unit, onResu
     ) { padding ->
         Box(modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
             if (!shell && watchFirst) {
-                org.elektronnet.mobile.ui.wallets.WatchOnlyScreen(onBack = { watchFirst = false }, onDone = { watchFirst = false })
+                org.elektronnet.mobile.ui.wallets.WatchOnlyScreen(
+                    onBack = { watchFirst = false },
+                    onDone = {
+                        store?.lastSeenVersion = currentVersionKey
+                        watchFirst = false
+                    },
+                )
                 return@Box
             }
             if (!shell) {
@@ -249,12 +268,22 @@ fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onPause: () -> Unit, onResu
                         store?.setAllowMetered(it)
                         settings = settings.copy(allowMetered = it)
                     },
-                    onFinished = {},
+                    onFinished = { store?.lastSeenVersion = currentVersionKey },
                     onWatchOnly = { watchFirst = true },
                     onSkip = {
+                        store?.lastSeenVersion = currentVersionKey
                         store?.nodeOnly = true
                         nodeOnly = true
                         onStart()
+                    },
+                )
+                return@Box
+            }
+            if (showUpdateWelcome) {
+                org.elektronnet.mobile.ui.firstrun.WelcomeUpdateScreen(
+                    onContinue = {
+                        store?.lastSeenVersion = currentVersionKey
+                        updateWelcomeDismissed = true
                     },
                 )
                 return@Box
@@ -455,6 +484,10 @@ fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onPause: () -> Unit, onResu
             confirmButton = { TextButton(onClick = { showSoon = false }) { Text(stringResource(R.string.action_ok)) } },
             text = { Text(stringResource(R.string.feature_soon)) },
         )
+    }
+
+    if (shell && !showUpdateWelcome) {
+        org.elektronnet.mobile.ui.settings.UpdatePopupDialog()
     }
 }
 

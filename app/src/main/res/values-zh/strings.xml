@@ -1023,4 +1023,17 @@
     <string name="net_clearnet_title">Clearnet / LAN</string>
     <string name="net_clearnet_hint">A full node on this network: its IP or host name, optionally with a port.</string>
     <string name="market_p2p_peers">%1$d 个 P2P 节点</string>
+    <string name="update_note_debug">更新的调试版本。与您当前的变体完全匹配，仅供测试使用。</string>
+    <string name="update_open_notes">发布说明</string>
+    <string name="update_popup_title">有可用更新</string>
+    <string name="update_variant_testnet_debug">Testnet4 (Debug)</string>
+    <string name="update_variant_testnet_release">Testnet4 (Release)</string>
+    <string name="update_variant_mainnet_debug">Mainnet (Debug)</string>
+    <string name="update_variant_mainnet_release">Mainnet (Release)</string>
+    <string name="update_variant_testnet_nightly">Testnet4 (Nightly)</string>
+    <string name="update_variant_mainnet_nightly">Mainnet (Nightly)</string>
+    <string name="welcome_update_title">已更新至 Elektron DEX %1$s</string>
+    <string name="welcome_update_body">已安装新版 Elektron DEX。请查看更新日志以了解此构建中的变更内容。</string>
+    <string name="welcome_open_changelog">查看更新日志</string>
+    <string name="welcome_update_continue">继续</string>
 </resources>

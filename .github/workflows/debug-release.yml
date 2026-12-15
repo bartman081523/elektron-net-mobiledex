@@ -1,0 +1,199 @@
+# Publish debug APKs (Mainnet Debug & Testnet4 Debug) as prereleases so
+# debug-channel testers receive automated variant-exact update notifications.
+name: debug-release
+
+on:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Base version without v or -debug (e.g. 4.0.7-m0.2.3)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: debug-release-${{ github.event.workflow_run.head_sha || github.ref || inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      node_version: ${{ steps.v.outputs.node_version }}
+      mobile_version: ${{ steps.v.outputs.mobile_version }}
+      version_code: ${{ steps.v.outputs.version_code }}
+      publish: ${{ steps.gate.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 0
+      - id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$INPUT_VERSION" ]]; then
+            base="${INPUT_VERSION#v}"
+          else
+            node_tag=$(bash native-build/resolve-core-tag.sh | cut -d' ' -f1)
+            wallet=$(tr -d '[:space:]' < app/mobile-version.txt)
+            base="${node_tag#v}-m$wallet"
+          fi
+          base="${base%-debug}"
+          version="${base}-debug"
+          python3 -I tools/version.py "$version" --mobile-file app/mobile-version.txt > "$RUNNER_TEMP/version.out"
+          cat "$RUNNER_TEMP/version.out" | tee -a "$GITHUB_OUTPUT"
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.v.outputs.tag }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          publish=true
+          if target=$(gh release view "$TAG" --json targetCommitish -q .targetCommitish 2>/dev/null); then
+            if [[ $target == "$SHA" ]]; then
+              echo "$TAG already points at $SHA, nothing to do"
+              publish=false
+            else
+              echo "$TAG points at $target, replacing it with $SHA"
+            fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+  native:
+    needs: prepare
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+      - name: Pin the NDK checksum
+        run: |
+          source native-build/core-source.env
+          if [[ -z ${NDK_SHA256:-} ]]; then
+            NDK_SHA256=$(bash native-build/pin-ndk.sh)
+            echo "::warning::NDK_SHA256 is not pinned in native-build/core-source.env. Using $NDK_SHA256."
+          fi
+          echo "NDK_SHA256=$NDK_SHA256" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: native-build/build-cache
+          key: native-${{ hashFiles('native-build/core-source.env', 'native-build/helpers-source.env', 'native-build/docker/**', 'native-build/helpers/**') }}-${{ github.run_id }}
+          restore-keys: |
+            native-${{ hashFiles('native-build/core-source.env', 'native-build/helpers-source.env', 'native-build/docker/**', 'native-build/helpers/**') }}-
+      - name: Build elektrond, Tor and i2pd for arm64-v8a and x86_64
+        run: bash native-build/build.sh all
+      - name: Pack the node libraries
+        run: |
+          test -f app/src/main/jniLibs/arm64-v8a/libelektrond.so
+          test -f app/src/main/jniLibs/arm64-v8a/libtor.so
+          test -f app/src/main/jniLibs/arm64-v8a/libi2pd.so
+          tar -C app/src/main -cf native.tar jniLibs assets/core-manifest assets/i2pd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-debug
+          retention-days: 7
+          path: native.tar
+
+  apk:
+    needs: [prepare, native]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+      NODE_VERSION: ${{ needs.prepare.outputs.node_version }}
+      MOBILE_VERSION: ${{ needs.prepare.outputs.mobile_version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-debug
+          path: .
+      - name: Unpack the node libraries
+        run: |
+          tar -C app/src/main -xf native.tar
+          test -f app/src/main/jniLibs/arm64-v8a/libelektrond.so
+      - name: Fetch KDF engine binary
+        run: |
+          bash tools/fetch-kdf.sh
+          test -f app/src/main/jniLibs/arm64-v8a/libkdfbin.so
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Peer country database
+        run: bash tools/fetch-geoip.sh
+      - name: Build MainnetDebug & TnetDebug APKs
+        run: |
+          bash tools/gradle-ci.sh -PappVersionName="$VERSION" -PappVersionCode="$VERSION_CODE" -PappNodeVersion="$NODE_VERSION" \
+            :app:assembleMainnetDebug :app:assembleTnetDebug
+          mkdir -p dist
+          cp "app/build/outputs/apk/mainnet/debug/app-mainnet-debug.apk" "dist/Elektron-DEX-$VERSION.apk"
+          cp "app/build/outputs/apk/tnet/debug/app-tnet-debug.apk" "dist/Elektron-DEX-${VERSION%-debug}-testnet-debug.apk"
+          (cd dist && sha256sum ./*.apk > SHA256SUMS.txt)
+      - name: Debug release notes
+        run: |
+          {
+            echo "Elektron DEX v$VERSION (debug test build)"
+            echo
+            echo "Debug builds for Testnet4 and Mainnet testers (signed with the public test key in \`app/test-signing\`)."
+            echo "Debug builds coexist side-by-side with Release builds and update only within the matching debug channel."
+            echo
+            echo "- \`Elektron-DEX-$VERSION.apk\`: Mainnet Debug (\`org.elektronnet.mobiledex.debug\`)"
+            echo "- \`Elektron-DEX-${VERSION%-debug}-testnet-debug.apk\`: Testnet4 Debug (\`org.elektronnet.mobiledextestnet.debug\`)"
+            echo "- \`SHA256SUMS.txt\`: SHA-256 checksums"
+            echo
+            echo "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/m1-swap-layer/CHANGELOG.md) for what changed."
+          } > dist/NOTES.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-debug
+          path: dist
+
+  publish:
+    needs: [prepare, apk]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-debug
+          path: dist
+      - name: Create or update debug prerelease
+        env:
+          GH_REPO: ${{ github.repository }}
+          TARGET: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.apk dist/SHA256SUMS.txt --clobber
+            gh release edit "$TAG" --title "Elektron DEX v$VERSION (debug test build)" --notes-file dist/NOTES.md --prerelease
+          else
+            gh release create "$TAG" dist/*.apk dist/SHA256SUMS.txt \
+              --target "$TARGET" --title "Elektron DEX v$VERSION (debug test build)" --notes-file dist/NOTES.md --prerelease
+          fi

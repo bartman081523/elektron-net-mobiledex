@@ -195,9 +195,15 @@ val copyConsoleTiers by tasks.registering(Copy::class) {
     into(layout.buildDirectory.dir("generated/consoleAssets"))
 }
 
-android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/consoleAssets"))
+val copyChangelogAsset by tasks.registering(Copy::class) {
+    from(rootProject.file("CHANGELOG.md"))
+    into(layout.buildDirectory.dir("generated/docAssets/docs"))
+}
 
-tasks.named("preBuild") { dependsOn(checkContrast, checkLocales, checkRng, checkSplash, copyConsoleTiers) }
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/consoleAssets"))
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/docAssets"))
+
+tasks.named("preBuild") { dependsOn(checkContrast, checkLocales, checkRng, checkSplash, copyConsoleTiers, copyChangelogAsset) }
 
 dependencies {
     implementation(platform(libs.compose.bom))

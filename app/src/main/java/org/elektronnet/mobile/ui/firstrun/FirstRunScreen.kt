@@ -176,6 +176,16 @@ fun FirstRunScreen(onAllowMetered: (Boolean) -> Unit, onFinished: () -> Unit, ad
                     TextButton(onClick = { state = state.copy(step = FirstRunStep.HowItWorks) }) {
                         Text(stringResource(R.string.fr_how_link))
                     }
+                    TextButton(onClick = {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse(org.elektronnet.mobile.node.ChangelogDoc.CHANGELOG_URL),
+                            ),
+                        )
+                    }) {
+                        Text(stringResource(R.string.welcome_open_changelog))
+                    }
                 }
             }
             FirstRunStep.HowItWorks -> {

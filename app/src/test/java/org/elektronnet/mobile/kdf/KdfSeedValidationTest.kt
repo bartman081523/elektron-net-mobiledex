@@ -74,8 +74,9 @@ class KdfSeedValidationTest {
     }
 
     @Test
-    fun theDefaultSeedOfThisForkIsAccepted() {
-        assertTrue(KdfNetProfile.validSeed(KdfConfig.DEFAULT_SEEDNODE))
+    fun theFallbackSeedOfThisForkIsAcceptedAndNotCentralRelay() {
+        assertTrue(KdfNetProfile.validSeed(KdfConfig.P2P_FALLBACK_SEED))
+        assertFalse(KdfConfig.P2P_FALLBACK_SEED.contains("onrender.com"))
         assertTrue(KdfNetProfile.validSeed("testnet4.phtn.space"))
     }
 
