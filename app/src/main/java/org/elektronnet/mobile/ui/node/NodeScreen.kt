@@ -323,8 +323,8 @@ private fun TelemetrySection(details: NodeDetails, telemetry: org.elektronnet.mo
                 )
                 TelemetryRow(stringResource(R.string.net_active), telemetry?.networkActive?.let { stringResource(if (it) R.string.yes else R.string.no) } ?: dash)
                 TelemetryRow(stringResource(R.string.net_ibd), telemetry?.initialBlockDownload?.let { stringResource(if (it) R.string.yes else R.string.no) } ?: dash)
-                TelemetryRow(stringResource(R.string.net_p2p), org.elektronnet.mobile.ChainConfig.p2pPort.toString())
-                TelemetryRow(stringResource(R.string.net_rpc), "127.0.0.1:" + org.elektronnet.mobile.ChainConfig.rpcPort)
+                TelemetryRow(stringResource(R.string.net_p2p), NodeHost.nodePorts.p2p.toString())
+                TelemetryRow(stringResource(R.string.net_rpc), "127.0.0.1:" + NodeHost.nodePorts.rpc)
             }
         }
         NetworkTilesSection(telemetry)

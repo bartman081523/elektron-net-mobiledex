@@ -130,6 +130,14 @@ class KdfSupervisor(
     companion object {
         const val MAX_RESTARTS = 5
         const val RESTART_DELAY_MS = 2_000L
+
+        // libkdfbin.so parses argv[1] as inline JSON config, so pass MM2.json via MM_CONF_PATH.
+        internal fun command(binary: File): List<String> = listOf(binary.absolutePath)
+
+        internal fun environment(tmpDir: File, confFile: File): Map<String, String> = mapOf(
+            "TMPDIR" to tmpDir.absolutePath,
+            "MM_CONF_PATH" to confFile.absolutePath,
+        )
     }
 
     fun isBinaryAvailable(): Boolean {
@@ -225,10 +233,10 @@ class KdfSupervisor(
             confFile.writeText(Json.stringify(conf))
 
             tmpDir.mkdirs()
-            val builder = ProcessBuilder(listOf(bin.absolutePath, confFile.absolutePath))
+            val builder = ProcessBuilder(command(bin))
                 .directory(kdfDir)
                 .redirectErrorStream(true)
-            builder.environment()["TMPDIR"] = tmpDir.absolutePath
+            builder.environment().putAll(environment(tmpDir, confFile))
 
             val started = builder.start()
             synchronized(lock) {
